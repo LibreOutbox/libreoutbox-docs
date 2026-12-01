@@ -1,0 +1,70 @@
+---
+title: Try it locally
+description: Evaluate LibreOutbox on your own machine with one docker compose up.
+icon: Container
+---
+
+The trial stack is one Compose file with everything LibreOutbox needs, including a test inbox. All
+you need is Docker with Docker Compose.
+
+## Start it
+
+Download `compose.yaml` from the root of the LibreOutbox repository, or use it from a clone, and
+start it:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/libreoutbox/libreoutbox/main/compose.yaml
+docker compose up -d
+```
+
+The first start takes about a minute, while the server creates its database tables.
+
+| Address                 | What it is                                              |
+| ----------------------- | ------------------------------------------------------- |
+| `http://localhost:3000` | The [web UI](/web-ui/).                                 |
+| `http://localhost:8080` | The [REST API](/rest-api/) and the [MCP server](/mcp/). |
+| `http://localhost:8025` | A test inbox that catches every email sent to it.       |
+
+## Set it up
+
+1. Open `http://localhost:3000` and complete the setup with the code `trial-setup-code`.
+2. Add a provider: an SMTP server with the host `mailpit`, port `1025` and security `NONE`, without
+   user name or password.
+3. Send an email, and read it at `http://localhost:8025`.
+
+The [quickstart](/quickstart/) walks you through it.
+
+## Stop or reset it
+
+- `docker compose down` stops the stack and keeps your data.
+- `docker compose down -v` also deletes the data, so the next start begins from scratch.
+
+<Callout type="warn" title="Local trial only">
+  The file's secrets (database password, encryption key, setup code) are published and protect
+  nothing, and it uses plain HTTP. Never expose the trial stack to a network or keep real data in
+  it. See [Production deployment](/self-hosting/production/).
+</Callout>
+
+## What runs
+
+| Service     | Role                                                                                   |
+| ----------- | -------------------------------------------------------------------------------------- |
+| `server`    | The server: REST API, MCP server, delivery, campaigns and sequences.                   |
+| `renderer`  | Renders templates in sandboxed processes. See [the renderer](/self-hosting/renderer/). |
+| `dashboard` | The web UI.                                                                            |
+| `postgres`  | The database: the only part that holds data.                                           |
+| `mailpit`   | The test inbox. A real installation uses your own [providers](/concepts/providers/).   |
+
+## Next steps
+
+<Cards>
+  <Card title="Quickstart" href="/quickstart/">
+    Send your first email on the trial stack.
+  </Card>
+  <Card title="Production deployment" href="/self-hosting/production/">
+    Run LibreOutbox for real, in a few steps.
+  </Card>
+  <Card title="Architecture" href="/self-hosting/architecture/">
+    How the parts work together.
+  </Card>
+</Cards>

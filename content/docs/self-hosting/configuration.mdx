@@ -1,0 +1,334 @@
+---
+title: Configuration reference
+description: Every setting of the LibreOutbox server and the renderer, with environment variable names, defaults and limits.
+icon: SlidersHorizontal
+---
+
+Every value has a safe default: a server starts with only a database and an encryption key ring.
+For a production installation, you usually change only the handful listed in
+[Production deployment](/self-hosting/production/#change-the-settings-you-must-change).
+
+## How to set values
+
+The server reads Spring Boot properties, as environment variables or from a mounted `application.yml`.
+For the environment variable, upper-case the property, replace dots with underscores and drop dashes:
+
+| Property                               | Environment variable                  |
+| -------------------------------------- | ------------------------------------- |
+| `libreoutbox.delivery.batch-size`      | `LIBREOUTBOX_DELIVERY_BATCHSIZE`      |
+| `libreoutbox.security.allowed-origins` | `LIBREOUTBOX_SECURITY_ALLOWEDORIGINS` |
+| `server.forward-headers-strategy`      | `SERVER_FORWARDHEADERSSTRATEGY`       |
+
+Spring Boot also accepts dashes written as underscores, so `LIBREOUTBOX_SECURITY_ALLOWED_ORIGINS`
+(the form the example Compose file uses) works too.
+
+- Lists are comma-separated: `LIBREOUTBOX_ROLES=api,worker`.
+- Durations use ISO 8601: `PT30S` (30 seconds), `PT15M` (15 minutes), `P7D` (7 days).
+- Sizes are in bytes.
+
+## Essential settings
+
+| Environment variable                                                                | Default                 | Description                                                                                                                                                                                                                                                                                                         |
+| ----------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | H2 file in `./data`     | The PostgreSQL connection, for example `jdbc:postgresql://${DB_HOST}:5432/libreoutbox?reWriteBatchedInserts=true`. H2 is for evaluation only.                                                                                                                                                                       |
+| `LIBREOUTBOX_ENCRYPTION_KEYS`                                                       | empty                   | Key ring for stored credentials: `id:base64Key[,oldId:oldKey]`. Each key is exactly 32 random bytes (AES-256, `openssl rand -base64 32`); ids are 1 to 32 letters, digits, `_` or `-` and unique. Other lengths and repeated ids stop the start-up. The first key encrypts, all keys decrypt. Back it up.           |
+| `LIBREOUTBOX_PUBLIC_URL`                                                            | `http://localhost:8080` | The server's own public address, without a trailing slash. The OAuth issuer and MCP resource URL for the whole installation, and the default base of unsubscribe, tracking and provider feedback links that a workspace's [email links](/self-hosting/production/#email-links-through-your-own-app) do not replace. |
+| `LIBREOUTBOX_DASHBOARD_URL`                                                         | `http://localhost:3000` | Public URL of the web UI. Invitation links and the MCP consent page point to it.                                                                                                                                                                                                                                    |
+| `LIBREOUTBOX_RENDERER_URL`                                                          | `http://localhost:8090` | The renderer service: one service name whose addresses are used as replicas, or comma-separated replica URLs.                                                                                                                                                                                                       |
+| `LIBREOUTBOX_ROLES`                                                                 | `api,worker,scheduler`  | What the node does. See [Node roles](#node-roles-and-paths).                                                                                                                                                                                                                                                        |
+| `LIBREOUTBOX_SETUP_CODE`                                                            | empty (generated)       | A fixed first-run setup code of 12 to 64 characters instead of the one-time code printed in the log. Never printed or stored.                                                                                                                                                                                       |
+| `LIBREOUTBOX_SECURITY_ALLOWEDORIGINS`                                               | empty                   | Web UI origins allowed to call the API with cookies (CORS).                                                                                                                                                                                                                                                         |
+| `SERVER_FORWARDHEADERSSTRATEGY`                                                     | none                    | Set to `native` behind a reverse proxy.                                                                                                                                                                                                                                                                             |
+| `SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE`                                          | `40`                    | Database connections per node. See [Database](/self-hosting/database/).                                                                                                                                                                                                                                             |
+| `SPRING_PROFILES_ACTIVE`                                                            | none                    | `production` switches to JSON logs. See [Observability](/self-hosting/observability/).                                                                                                                                                                                                                              |
+
+## Node roles and paths
+
+| Property                                    | Default                     | Description                                                                                                                                      |
+| ------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `libreoutbox.roles`                         | `api,worker,scheduler`      | `api` serves the HTTP API, `worker` runs delivery, feedback, campaign and sequence consumers, `scheduler` runs periodic jobs. Must not be empty. |
+| `libreoutbox.public-url`                    | `http://localhost:8080`     | See `LIBREOUTBOX_PUBLIC_URL`.                                                                                                                    |
+| `libreoutbox.dashboard-url`                 | `http://localhost:3000`     | See `LIBREOUTBOX_DASHBOARD_URL`. An absolute `http` or `https` URL.                                                                              |
+| `libreoutbox.database.migrate`              | `true`                      | Run LibreOutbox's database migrations on start-up. Missing schemas are created regardless.                                                       |
+| `management.endpoints.web.base-path`        | `/internal`                 | Health (`/internal/health`, `/liveness`, `/readiness`), `/internal/info` and `/internal/metrics`.                                                |
+| `management.endpoints.web.exposure.include` | `health,info,metrics`       | Exposed operational endpoints.                                                                                                                   |
+| `management.server.port`                    | the server port (`8080`)    | Serve `/internal` on a separate port (`MANAGEMENT_SERVER_PORT`) when the main port is published directly.                                        |
+| `springdoc.api-docs.path`                   | `/internal/openapi`         | The OpenAPI document.                                                                                                                            |
+| `springdoc.swagger-ui.path`                 | `/internal/swagger-ui.html` | Swagger UI.                                                                                                                                      |
+
+## Accounts and sessions
+
+| Property                                    | Default | Description                                                                                                        |
+| ------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------ |
+| `libreoutbox.identity.signup-enabled`       | `false` | Let anyone create an account. Invitations always work.                                                             |
+| `libreoutbox.identity.setup-code`           | empty   | See `LIBREOUTBOX_SETUP_CODE`.                                                                                      |
+| `libreoutbox.identity.session-ttl`          | `P14D`  | Absolute session lifetime.                                                                                         |
+| `libreoutbox.identity.session-idle-timeout` | `P2D`   | A session ends after this long without use.                                                                        |
+| `libreoutbox.identity.secure-cookies`       | `true`  | Mark cookies `Secure`. Disable only for local development over plain HTTP. The session cookie is scoped to `/api`. |
+| `libreoutbox.identity.max-login-failures`   | `5`     | Failed sign-ins per account within the window before sign-in is throttled (four times as many per client address). |
+| `libreoutbox.identity.login-failure-window` | `PT15M` | The sign-in throttling window.                                                                                     |
+| `libreoutbox.identity.invitation-ttl`       | `P7D`   | How long an invitation link stays valid.                                                                           |
+
+## HTTP security and network
+
+| Property                                       | Default   | Description                                                                                                                                                                                                                                    |
+| ---------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `libreoutbox.security.allowed-origins`         | empty     | See `LIBREOUTBOX_SECURITY_ALLOWEDORIGINS`.                                                                                                                                                                                                     |
+| `libreoutbox.security.cookie-domain`           | empty     | Cookie domain (for example `example.com`) when the web UI and API are on different subdomains, so the web UI can read the CSRF cookie.                                                                                                         |
+| `libreoutbox.security.max-request-bytes`       | `1048576` | Largest accepted request body (at least 1024).                                                                                                                                                                                                 |
+| `libreoutbox.security.max-concurrent-requests` | `16`      | API requests one node handles at once (1 to 10,000). More wait in line.                                                                                                                                                                        |
+| `libreoutbox.security.concurrency-wait`        | `PT10S`   | How long a request waits for a slot before it gets `503` with `Retry-After: 1`.                                                                                                                                                                |
+| `libreoutbox.security.path-patterns`           | `/**`     | Paths LibreOutbox's security owns. Narrow it only when LibreOutbox runs inside another Spring Boot application.                                                                                                                                |
+| `libreoutbox.network.allow-private-networks`   | `true`    | Whether SMTP hosts and webhook URLs may resolve to private, loopback or link-local addresses (and webhooks and email link templates may use plain `http`). Set `false` when people you do not fully trust can configure providers or webhooks. |
+| `libreoutbox.network.connect-timeout`          | `PT10S`   | Connect timeout of outbound webhook calls.                                                                                                                                                                                                     |
+| `libreoutbox.network.read-timeout`             | `PT30S`   | Read timeout of outbound webhook calls.                                                                                                                                                                                                        |
+| `libreoutbox.encryption.keys`                  | empty     | See `LIBREOUTBOX_ENCRYPTION_KEYS`.                                                                                                                                                                                                             |
+
+## API lists
+
+Page sizes of the REST API's [paginated lists](/api-reference/).
+
+| Property                              | Default | Description                                                                         |
+| ------------------------------------- | ------- | ----------------------------------------------------------------------------------- |
+| `libreoutbox.pagination.default-size` | `20`    | Page size when a request sends no `size` (1 to 500).                                |
+| `libreoutbox.pagination.max-size`     | `100`   | Largest page size (1 to 500). A larger requested `size` is reduced to this maximum. |
+
+## Delivery
+
+| Property                                        | Default | Description                                                                                                                                                              |
+| ----------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `libreoutbox.delivery.enabled`                  | `true`  | Run the delivery, feedback and campaign consumers on `worker` nodes. A maintenance switch.                                                                               |
+| `libreoutbox.delivery.batch-size`               | `200`   | Messages claimed per provider lane and claim (1 to 1000). Rendering, sending and saving happen per batch.                                                                |
+| `libreoutbox.delivery.lanes-per-claim`          | `16`    | Provider lanes claimed per claim (1 to 200).                                                                                                                             |
+| `libreoutbox.delivery.concurrency`              | `8`     | Lane batches processed in parallel per node (1 to 128).                                                                                                                  |
+| `libreoutbox.delivery.poll-interval`            | `PT1S`  | Pause between claims when nothing is due.                                                                                                                                |
+| `libreoutbox.delivery.max-attempts`             | `12`    | Submission attempts before a message fails (1 to 30). Retries back off from 10 seconds, doubling up to 1 hour, with up to 20% jitter.                                    |
+| `libreoutbox.delivery.lease`                    | `PT5M`  | How long a claimed batch is reserved. A crashed worker's batch is claimed again afterwards (delivery is at least once). Must exceed the time to render and send a batch. |
+| `libreoutbox.delivery.default-sends-per-second` | `500`   | Send rate of providers without their own `maxSendsPerSecond` (1 to 100,000), enforced across all workers.                                                                |
+| `libreoutbox.delivery.lane-recheck`             | `PT30S` | How long a lane without pending messages is checked again before it goes idle.                                                                                           |
+| `libreoutbox.delivery.drain-timeout`            | `PT30S` | How long shutdown waits for batches in flight. Batches not yet submitted return to the queue.                                                                            |
+| `libreoutbox.delivery.content-retention`        | `P30D`  | How long render data and tracked links are kept. Click links in older emails stop redirecting after this period.                                                         |
+
+## Messages and tracking
+
+| Property                                               | Default | Description                                                                                                       |
+| ------------------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------- |
+| `libreoutbox.messaging.open-tracking`                  | `true`  | Allow LibreOutbox's open-tracking image. `false` turns it off instance-wide, whatever the workspace settings say. |
+| `libreoutbox.messaging.click-tracking`                 | `true`  | Allow LibreOutbox's link rewriting. `false` turns click tracking by LibreOutbox off instance-wide.                |
+| `libreoutbox.messaging.max-tracked-links`              | `200`   | Links per email that are rewritten (0 to 250). Later links stay untracked.                                        |
+| `libreoutbox.messaging.transactional-list-unsubscribe` | `false` | Also send `List-Unsubscribe` headers with transactional emails. Marketing emails always have them.                |
+| `libreoutbox.messaging.retention-interval`             | `PT1H`  | How often content older than `delivery.content-retention` is cleared.                                             |
+| `libreoutbox.messaging.retention-batch-size`           | `500`   | Messages cleared per transaction (1 to 10,000).                                                                   |
+
+What each email tracks is a workspace setting, and who tracks it is a provider setting (see
+[Tracking](/monitoring/tracking/)). The two switches above only stop LibreOutbox's own tracking; providers that
+track opens and clicks themselves are not affected.
+
+## Provider feedback
+
+| Property                                   | Default   | Description                                                  |
+| ------------------------------------------ | --------- | ------------------------------------------------------------ |
+| `libreoutbox.feedback.max-body-bytes`      | `1048576` | Largest provider webhook body (1 KiB to 16 MiB).             |
+| `libreoutbox.feedback.requests-per-minute` | `1200`    | Provider webhook calls per provider, minute and API node.    |
+| `libreoutbox.feedback.batch-size`          | `500`     | Feedback events applied per transaction (1 to 5000).         |
+| `libreoutbox.feedback.max-attempts`        | `8`       | Retries for events whose message is not known yet (1 to 30). |
+
+## Contacts and audiences
+
+| Property                                     | Default | Description                                                            |
+| -------------------------------------------- | ------- | ---------------------------------------------------------------------- |
+| `libreoutbox.contacts.soft-bounce-threshold` | `5`     | Soft bounces of an address after which it is suppressed (1 to 100).    |
+| `libreoutbox.audiences.scan-batch-size`      | `500`   | Contacts loaded per query while an audience is evaluated (10 to 5000). |
+
+## Campaigns
+
+| Property                                             | Default | Description                                                                                       |
+| ---------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------- |
+| `libreoutbox.campaigns.default-max-sends-per-minute` | `60`    | Pacing of campaigns without their own `maxSendsPerMinute` (1 to 600,000).                         |
+| `libreoutbox.campaigns.max-hard-bounce-rate`         | `0.05`  | Default guardrail: pause a campaign when hard bounces per submitted message exceed this (0 to 1). |
+| `libreoutbox.campaigns.max-complaint-rate`           | `0.003` | Default guardrail: pause a campaign when complaints per submitted message exceed this (0 to 1).   |
+| `libreoutbox.campaigns.minimum-submitted`            | `100`   | Default number of submitted messages before the guardrail rates are checked.                      |
+| `libreoutbox.campaigns.dispatch-interval`            | `PT5S`  | Pause between dispatcher cycles.                                                                  |
+| `libreoutbox.campaigns.claim-batch-size`             | `10`    | Campaigns one node claims per cycle (1 to 100).                                                   |
+| `libreoutbox.campaigns.lease`                        | `PT2M`  | How long a node's claim on a campaign lasts; a crashed node's claim is taken over afterwards.     |
+| `libreoutbox.campaigns.capture-batch-size`           | `500`   | Eligible contacts captured into the recipient list per transaction (1 to 5000).                   |
+| `libreoutbox.campaigns.capture-pages-per-cycle`      | `20`    | Capture transactions per campaign and cycle (1 to 1000).                                          |
+| `libreoutbox.campaigns.send-batch-size`              | `500`   | Recipients dispatched per campaign and cycle, at most (1 to 1000).                                |
+
+The provider's send rate still limits how fast campaign emails actually leave.
+
+## Sequences and webhooks
+
+| Property                                              | Default  | Description                                                                            |
+| ----------------------------------------------------- | -------- | -------------------------------------------------------------------------------------- |
+| `libreoutbox.sequences.enabled`                       | `true`   | Execute sequence jobs and webhook steps on `worker` nodes. A maintenance switch.       |
+| `libreoutbox.sequences.schedule-interval`             | `PT10S`  | How often due sequence schedules are fired.                                            |
+| `libreoutbox.sequences.batch-size`                    | `100`    | Contacts enrolled per transaction when a schedule fires (1 to 1000).                   |
+| `libreoutbox.sequences.max-steps-per-run`             | `200`    | Protection against endless loops (at least 10).                                        |
+| `libreoutbox.sequences.engine.threads`                | `8`      | Concurrent sequence jobs per worker node (1 to 128). Each holds a database connection. |
+| `libreoutbox.sequences.engine.queue-capacity`         | `256`    | Acquired jobs waiting for a thread.                                                    |
+| `libreoutbox.sequences.engine.jobs-per-acquisition`   | `64`     | Due jobs locked per acquisition (1 to 1000).                                           |
+| `libreoutbox.sequences.engine.timers-per-acquisition` | `64`     | Due timers locked per acquisition (1 to 1000).                                         |
+| `libreoutbox.sequences.engine.acquire-interval`       | `PT5S`   | Polling interval when idle.                                                            |
+| `libreoutbox.sequences.engine.job-lock-time`          | `PT5M`   | How long an acquired job stays locked; a crashed node's jobs are retried afterwards.   |
+| `libreoutbox.sequences.engine.job-retries`            | `3`      | Retries of a failing job (1 to 20) before the run ends as `FAILED`.                    |
+| `libreoutbox.sequences.engine.retry-delay`            | `PT1M`   | Delay between job retries.                                                             |
+| `libreoutbox.sequences.engine.definition-cache-size`  | `1000`   | Parsed sequence definitions kept in memory per node (at least 10).                     |
+| `libreoutbox.sequences.engine.global-acquire-lock`    | `true`   | Serialise job acquisition across nodes, which avoids conflicts with several workers.   |
+| `libreoutbox.sequences.webhooks.poll-interval`        | `PT1S`   | How often the webhook worker looks for pending calls.                                  |
+| `libreoutbox.sequences.webhooks.batch-size`           | `20`     | Webhook calls locked per poll (1 to 200).                                              |
+| `libreoutbox.sequences.webhooks.lock-time`            | `PT2M`   | How long a webhook call stays locked; must exceed the network timeouts.                |
+| `libreoutbox.webhooks.max-payload-bytes`              | `262144` | Largest JSON body sent to a webhook endpoint (1 KiB to 4 MiB).                         |
+| `libreoutbox.webhooks.max-response-bytes`             | `4096`   | How much of a webhook response is read before it is discarded (0 to 64 KiB).           |
+
+## Renderer client
+
+How the server calls the renderer service.
+
+| Property                                         | Default                 | Description                                                                                                                                 |
+| ------------------------------------------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `libreoutbox.renderer.url`                       | `http://localhost:8090` | See `LIBREOUTBOX_RENDERER_URL`. Plain-HTTP host names are resolved to their addresses every `dns-refresh`; HTTPS URLs are used as they are. |
+| `libreoutbox.renderer.token`                     | empty                   | Bearer token, 32 to 512 visible characters. Must equal the renderer's `LIBREOUTBOX_RENDERER_TOKEN`.                                         |
+| `libreoutbox.renderer.connect-timeout`           | `PT1S`                  | Connect timeout.                                                                                                                            |
+| `libreoutbox.renderer.validate-timeout`          | `PT10S`                 | Response timeout of template validation.                                                                                                    |
+| `libreoutbox.renderer.render-timeout`            | `PT15S`                 | Response timeout of a render batch.                                                                                                         |
+| `libreoutbox.renderer.batch-size`                | `500`                   | Recipients per render call (1 to 1000). 500 to 1000 is fastest, because every batch pays for a fresh process.                               |
+| `libreoutbox.renderer.max-request-bytes`         | `8388608`               | Approximate request size at which a batch is split (64 KiB to 16,000,000 bytes).                                                            |
+| `libreoutbox.renderer.max-attempts`              | `3`                     | Calls per request across replicas (1 to 10).                                                                                                |
+| `libreoutbox.renderer.retry-backoff`             | `PT0.2S`                | Base backoff between attempts, doubling with jitter.                                                                                        |
+| `libreoutbox.renderer.max-retry-after`           | `PT5S`                  | Longest `Retry-After` of a busy renderer that a call waits for.                                                                             |
+| `libreoutbox.renderer.circuit-failure-threshold` | `5`                     | Consecutive failures that pause a replica (1 to 1000).                                                                                      |
+| `libreoutbox.renderer.circuit-open-duration`     | `PT30S`                 | How long a paused replica waits before one trial call.                                                                                      |
+| `libreoutbox.renderer.dns-refresh`               | `PT30S`                 | How often a service name is resolved again.                                                                                                 |
+| `libreoutbox.renderer.health-cache-duration`     | `PT10S`                 | How long the renderer health result is reused.                                                                                              |
+| `libreoutbox.renderer.unavailable-retry-delay`   | `PT30S`                 | Delay before queued messages are tried again while the renderer is unavailable. These retries do not use up delivery attempts.              |
+
+## Providers
+
+| Property                                                  | Default                    | Description                                                                           |
+| --------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------- |
+| `libreoutbox.providers.console.enabled`                   | `false`                    | Register the console provider, which logs instead of sending. Local development only. |
+| `libreoutbox.providers.smtp.max-connections-per-provider` | `4`                        | Parallel SMTP sessions per provider and node (1 to 32).                               |
+| `libreoutbox.providers.smtp.max-messages-per-session`     | `100`                      | Emails sent over one SMTP session before it is closed (1 to 10,000).                  |
+| `libreoutbox.providers.smtp.idle-timeout`                 | `PT30S`                    | How long an idle SMTP session is kept open.                                           |
+| `libreoutbox.providers.smtp.connect-timeout`              | `PT10S`                    | SMTP connect timeout.                                                                 |
+| `libreoutbox.providers.smtp.read-timeout`                 | `PT30S`                    | SMTP read timeout.                                                                    |
+| `libreoutbox.providers.smtp.borrow-timeout`               | `PT30S`                    | How long a send waits for a free SMTP session.                                        |
+| `libreoutbox.providers.brevo.base-url`                    | `https://api.brevo.com/v3` | Brevo API base URL.                                                                   |
+| `libreoutbox.providers.brevo.connect-timeout`             | `PT5S`                     | Brevo connect timeout.                                                                |
+| `libreoutbox.providers.brevo.read-timeout`                | `PT30S`                    | Brevo read timeout.                                                                   |
+| `libreoutbox.providers.brevo.concurrency`                 | `8`                        | Brevo requests in flight per batch (1 to 64).                                         |
+
+## MCP server
+
+| Property                                | Default       | Description                                                                                                                  |
+| --------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `libreoutbox.mcp.enabled`               | `true`        | Serve the MCP endpoint `/mcp` on `api` nodes (`LIBREOUTBOX_MCP_ENABLED`).                                                    |
+| `libreoutbox.mcp.allowed-origins`       | empty         | Browser origins allowed to call `/mcp`. Requests with any other `Origin` header are refused; server-side clients send none.  |
+| `libreoutbox.mcp.requests-per-minute`   | `300`         | MCP requests per OAuth grant and minute, per node (1 to 100,000). Unauthenticated requests are limited per client address.   |
+| `libreoutbox.mcp.confirmation-ttl`      | `PT15M`       | How long a prepared campaign launch confirmation stays valid.                                                                |
+| `libreoutbox.mcp.title`                 | `LibreOutbox` | Server name shown by MCP clients (at most 100 characters).                                                                   |
+| `libreoutbox.mcp.website-url`           | empty         | Home page of the installation, announced in the MCP handshake. HTTPS only, like every URL below.                             |
+| `libreoutbox.mcp.icon-url`              | empty         | Square icon of the installation (PNG, SVG or WebP) shown by MCP clients.                                                     |
+| `libreoutbox.mcp.documentation-url`     | empty         | User documentation of the connector (`resource_documentation` in the protected resource metadata).                           |
+| `libreoutbox.mcp.privacy-policy-url`    | empty         | Privacy policy of the installation (`resource_policy_uri`). Connector directories require one.                               |
+| `libreoutbox.mcp.terms-of-service-url`  | empty         | Terms of service of the installation (`resource_tos_uri`).                                                                   |
+| `libreoutbox.mcp.openai-apps-challenge` | empty         | Domain verification token served at `/.well-known/openai-apps-challenge` for the ChatGPT apps platform; empty answers `404`. |
+
+## OAuth authorization server
+
+The embedded OAuth 2.1 authorization server that AI assistants use to connect to the
+[MCP server](/api-reference/mcp-server/).
+
+| Property                                                                | Default                         | Description                                                                                                         |
+| ----------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `libreoutbox.oauth.enabled`                                             | `true`                          | Serve the embedded authorization server (`LIBREOUTBOX_OAUTH_ENABLED`).                                              |
+| `libreoutbox.oauth.issuer`                                              | the public URL                  | Issuer identifier. Leave empty unless the public origin differs from `public-url`. No trailing slash.               |
+| `libreoutbox.oauth.consent-url`                                         | `<dashboard-url>/oauth/consent` | The web UI's consent page (`LIBREOUTBOX_OAUTH_CONSENT_URL`). Set it only when the page lives elsewhere.             |
+| `libreoutbox.oauth.access-token-ttl`                                    | `PT15M`                         | Access token lifetime. Revocation takes effect immediately regardless.                                              |
+| `libreoutbox.oauth.refresh-token-ttl`                                   | `P30D`                          | Refresh token lifetime. Each refresh rotates the token and extends the connection.                                  |
+| `libreoutbox.oauth.authorization-code-ttl`                              | `PT1M`                          | Authorization code lifetime.                                                                                        |
+| `libreoutbox.oauth.authorization-request-ttl`                           | `PT15M`                         | Time to sign in and decide on the consent page.                                                                     |
+| `libreoutbox.oauth.client-metadata-documents.allowed-hosts`             | empty (any host)                | Host names whose metadata documents are accepted.                                                                   |
+| `libreoutbox.oauth.client-metadata-documents.fetch-timeout`             | `PT3S`                          | Connect and read timeout of a metadata document fetch.                                                              |
+| `libreoutbox.oauth.client-metadata-documents.max-bytes`                 | `16384`                         | Largest metadata document (1 KiB to 1 MiB).                                                                         |
+| `libreoutbox.oauth.client-metadata-documents.refresh-after`             | `P1D`                           | A stored document is fetched again after this period.                                                               |
+| `libreoutbox.oauth.client-metadata-documents.fetch-cooldown`            | `PT1M`                          | One document is fetched at most once per this period, also after a failed fetch.                                    |
+| `libreoutbox.oauth.client-metadata-documents.fetches-per-host-per-hour` | `60`                            | Document fetches per document host and hour, across users, per node.                                                |
+| `libreoutbox.oauth.client-metadata-documents.fetches-per-user-per-hour` | `20`                            | Fetches one user may trigger per hour and node.                                                                     |
+| `libreoutbox.oauth.rate-limits.token-requests-per-minute`               | `60`                            | Token and revocation requests per client address, minute and node.                                                  |
+| `libreoutbox.oauth.rate-limits.authorization-requests-per-minute`       | `30`                            | Authorization requests per client address, minute and node.                                                         |
+| `libreoutbox.oauth.unused-client-retention`                             | `P7D`                           | Stored clients without any connection (a consent page was opened but never approved) are deleted after this period. |
+
+## Observability
+
+| Environment variable                        | Default                                 | Description                                                                           |
+| ------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------- |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`               | empty                                   | OTLP/HTTP base URL. When set, traces, metrics and logs are exported there.            |
+| `OTEL_EXPORTER_OTLP_HEADERS`                | empty                                   | Headers sent with every export, as comma-separated `key=value` pairs.                 |
+| `OTEL_SERVICE_NAME`                         | `libreoutbox`                           | Service name in exported signals.                                                     |
+| `OTEL_RESOURCE_ATTRIBUTES`                  | empty                                   | Extra resource attributes, for example `deployment.environment=production`.           |
+| `MANAGEMENT_TRACING_SAMPLING_PROBABILITY`   | `0.1`                                   | Share of requests whose spans are exported. Every request gets a trace id regardless. |
+| `MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED`    | `false`, `true` when an endpoint is set | Override metrics export.                                                              |
+| `MANAGEMENT_OTLP_METRICS_EXPORT_STEP`       | `PT1M`                                  | Metrics push interval.                                                                |
+| `LOGGING_LEVEL_ORG_ZALANDO_LOGBOOK_LOGBOOK` | `trace` (logged)                        | Set to `off` to turn off HTTP request logging.                                        |
+
+See [Observability](/self-hosting/observability/).
+
+## Advanced: scheduler and sequence engine
+
+- `spring.quartz.*` configures the clustered job scheduler (`quartz` schema, 4 threads).
+  `SPRING_QUARTZ_PROPERTIES_ORG_QUARTZ_THREADPOOL_THREADCOUNT` sets concurrent jobs per scheduler node.
+- `flowable.*` configures the sequence engine (`flowable` schema, history off). Rarely needs changes.
+- Do not change `spring.ai.mcp.server.*` (stateless MCP transport at `/mcp`).
+
+## Renderer service
+
+The renderer reads its own environment variables. Usually only this first group needs attention.
+
+| Environment variable                    | Default        | Description                                                                                                |
+| --------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------- |
+| `LIBREOUTBOX_RENDERER_PORT`             | `8090`         | Listening port.                                                                                            |
+| `LIBREOUTBOX_RENDERER_HOST`             | `0.0.0.0`      | Listening address.                                                                                         |
+| `LIBREOUTBOX_RENDERER_TOKEN`            | empty          | Require `Authorization: Bearer <token>` on `/v1/*` (32 to 512 characters). Health endpoints never need it. |
+| `LIBREOUTBOX_RENDERER_MAX_CONCURRENCY`  | number of CPUs | Batches rendered at once (1 to 256). Set it to the container's CPU limit.                                  |
+| `LIBREOUTBOX_RENDERER_WARM_PROCESSES`   | number of CPUs | Render processes started in advance (0 to 256, at most twice the concurrency).                             |
+| `LIBREOUTBOX_RENDERER_MAX_QUEUE`        | 4 × CPUs       | Requests waiting for a free process before the renderer answers `503 RENDERER_BUSY` (0 to 10,000).         |
+| `LIBREOUTBOX_RENDERER_QUEUE_TIMEOUT_MS` | `2000`         | How long a request waits in that queue.                                                                    |
+| `LIBREOUTBOX_RENDERER_LOG_LEVEL`        | `info`         | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`.                                            |
+| `LIBREOUTBOX_RENDERER_ENVIRONMENT`      | empty          | An environment label for logs and telemetry.                                                               |
+
+Protective limits; the defaults suit almost every installation:
+
+| Environment variable                          | Default  | Description                         |
+| --------------------------------------------- | -------- | ----------------------------------- |
+| `LIBREOUTBOX_RENDERER_BATCH_TIMEOUT_MS`       | `10000`  | Time limit of one render batch.     |
+| `LIBREOUTBOX_RENDERER_VALIDATE_TIMEOUT_MS`    | `5000`   | Time limit of one validation.       |
+| `LIBREOUTBOX_RENDERER_PROCESS_MEMORY_MB`      | `256`    | Memory limit of one render process. |
+| `LIBREOUTBOX_RENDERER_MAX_BODY_BYTES`         | 16 MiB   | Largest request body.               |
+| `LIBREOUTBOX_RENDERER_MAX_BATCH_ITEMS`        | `1000`   | Recipients per batch.               |
+| `LIBREOUTBOX_RENDERER_MAX_TEMPLATE_CHARS`     | 512 KiB  | Largest template part.              |
+| `LIBREOUTBOX_RENDERER_MAX_PARTIALS`           | `100`    | Partials a template may use.        |
+| `LIBREOUTBOX_RENDERER_MAX_PARTIAL_CHARS`      | 256 KiB  | Largest partial.                    |
+| `LIBREOUTBOX_RENDERER_MAX_NESTING_DEPTH`      | `20`     | Block nesting depth.                |
+| `LIBREOUTBOX_RENDERER_MAX_PARTIAL_DEPTH`      | `5`      | Partial nesting depth.              |
+| `LIBREOUTBOX_RENDERER_MAX_DATA_BYTES`         | 256 KiB  | Render data per recipient.          |
+| `LIBREOUTBOX_RENDERER_MAX_DATA_DEPTH`         | `20`     | Nesting depth of render data.       |
+| `LIBREOUTBOX_RENDERER_MAX_ARRAY_LENGTH`       | `1000`   | Longest array in render data.       |
+| `LIBREOUTBOX_RENDERER_MAX_ITERATIONS`         | `100000` | Loop iterations per render.         |
+| `LIBREOUTBOX_RENDERER_MAX_OUTPUT_BYTES`       | 2 MiB    | Rendered output per recipient.      |
+| `LIBREOUTBOX_RENDERER_MAX_BATCH_OUTPUT_BYTES` | 128 MiB  | Rendered output per batch.          |
+
+The renderer also reads the standard `OTEL_EXPORTER_OTLP_*` variables; see
+[Observability](/self-hosting/observability/).
+
+## Next steps
+
+<Cards>
+  <Card title="Production and scaling" href="/self-hosting/production/">
+    Apply these settings to a multi-node installation.
+  </Card>
+  <Card title="Security hardening" href="/self-hosting/security/">
+    Review the settings that protect a public installation.
+  </Card>
+</Cards>

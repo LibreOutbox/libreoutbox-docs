@@ -1,0 +1,20 @@
+{
+  "title": "Self-hosting",
+  "description": "Run your own server",
+  "icon": "Server",
+  "root": true,
+  "pages": [
+    "index",
+    "production",
+    "configuration",
+    "---Operate---",
+    "database",
+    "security",
+    "observability",
+    "backups-and-upgrades",
+    "troubleshooting",
+    "---Internals---",
+    "architecture",
+    "renderer"
+  ]
+}

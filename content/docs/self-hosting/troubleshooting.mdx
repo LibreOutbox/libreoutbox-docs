@@ -1,0 +1,174 @@
+---
+title: Troubleshooting
+description: Common problems of a self-hosted installation, from setup and sign-in to rendering, delivery and MCP.
+icon: LifeBuoy
+---
+
+Each problem is listed by its symptom, with the cause and the fix.
+
+## Start with the trace id
+
+Every error response from the API contains a `traceId`:
+
+```json
+{
+  "error": { "code": "INTERNAL_ERROR", "message": "An unexpected error occurred." },
+  "timestamp": "2026-11-28T10:15:30Z",
+  "path": "/api/v1/messages",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736"
+}
+```
+
+Search your logs for that id: every log line written while handling the request carries it. With
+[observability](/self-hosting/observability/) set up, the same id opens the request's trace.
+Error messages never contain server internals, so the logs are where the details are.
+
+## Setup and sign-in
+
+### The setup code does not work or keeps changing
+
+- **Cause**: the server generates a new code on every start until setup is complete, and only the
+  latest code is valid. With several API nodes, each start replaces the code.
+- **Fix**: read the code from the most recent start of the node, or set a fixed
+  `LIBREOUTBOX_SETUP_CODE` (12 to 64 characters) on every node and restart. After repeated wrong codes
+  the setup endpoint answers `429 RATE_LIMITED` for a while.
+
+### Sign-in succeeds but the web UI immediately asks to sign in again
+
+- **Cause**: the browser does not store or send the session cookie. Common reasons: the web UI and
+  API are on different sites, the cookie is `Secure` but the API is served over plain HTTP on a host
+  other than `localhost`, or the cookie domain does not match.
+- **Fix**: serve the API over HTTPS, serve the web UI and API from the same site (for example
+  `app.example.com` and `api.example.com`), and set `LIBREOUTBOX_SECURITY_COOKIEDOMAIN=example.com`.
+  Disable `libreoutbox.identity.secure-cookies` only for local development over plain HTTP.
+
+### Requests fail with `403 CSRF_TOKEN_INVALID`
+
+- **Cause**: a cookie-authenticated change without a matching `X-XSRF-TOKEN` header. The web UI
+  cannot read the `XSRF-TOKEN` cookie when it is set for the API's host only and the web UI runs on
+  another subdomain.
+- **Fix**: set `LIBREOUTBOX_SECURITY_COOKIEDOMAIN` to the shared parent domain. API keys never need a
+  CSRF token.
+
+### The browser blocks API calls with a CORS error
+
+- **Cause**: the web UI's origin is not allowed.
+- **Fix**: set `LIBREOUTBOX_SECURITY_ALLOWEDORIGINS` to the exact web UI origin, including scheme
+  and port, without a trailing slash (`https://app.example.com`).
+
+## Templates and rendering
+
+### Saving or previewing a template answers `503 SERVICE_UNAVAILABLE`
+
+- **Cause**: no renderer replica is reachable, or the API node had no free request slot within
+  `libreoutbox.security.concurrency-wait` (the response then carries `Retry-After: 1`).
+- **Fix**: check `/internal/health`; its `renderer` component shows how many replicas are ready and how
+  many are paused after failures. Check that `LIBREOUTBOX_RENDERER_URL` resolves from the server, that
+  both sides use the same `LIBREOUTBOX_RENDERER_TOKEN`, and the renderer's own `/health/ready`. If the
+  renderer is healthy, the node is saturated: add API nodes or raise the concurrency limit together
+  with the connection pool.
+
+### Messages stay `QUEUED` with `RENDERER_UNAVAILABLE`
+
+- **Cause**: workers cannot reach the renderer. Messages wait and are retried every
+  `libreoutbox.renderer.unavailable-retry-delay` (30 seconds) without using up delivery attempts.
+- **Fix**: restore the renderer as above. Queued messages are sent automatically afterwards; nothing is
+  lost.
+
+### Messages fail with `TEMPLATE_INVALID`
+
+- **Cause**: the published template revision no longer passes the renderer's rules, typically after
+  an upgrade from Mustache syntax.
+- **Fix**: open the template, fix the problems the editor shows, and publish again. See
+  [Backups and upgrades](/self-hosting/backups-and-upgrades/).
+
+### Messages fail with `RENDER_MISSING_VARIABLE`
+
+- **Cause**: a plain `{{variable}}` has no value for that recipient.
+- **Fix**: pass the value in the message data, or make it optional with `{{default variable ""}}` or
+  `{{#if variable}}`. See the [template language](/guides/template-language/#missing-values).
+
+## Delivery
+
+### Emails are not sent and the queue grows
+
+- **Check**: `libreoutbox.delivery.queue.depth` and `libreoutbox.delivery.queue.oldest.age`.
+- **Causes and fixes**:
+  - No node has the `worker` role, or `libreoutbox.delivery.enabled` is `false`: start a worker.
+  - The provider's send rate is the limit: raise `maxSendsPerSecond` within what your provider
+    allows.
+  - Workers are saturated: add worker nodes.
+
+### A provider test fails
+
+The test response contains a stable `errorCode` and a safe message. Check the host, port and security
+mode of an SMTP provider, or the API key of a Brevo provider. If the SMTP server is on a private
+network and `LIBREOUTBOX_NETWORK_ALLOWPRIVATENETWORKS=false`, the server refuses to connect to it.
+
+### Provider webhook calls are rejected
+
+- `404`: the webhook URL is outdated. Issue a new one for the provider and update it at the provider.
+- `401 UNAUTHENTICATED`: the provider's own token (for Brevo, the `webhookToken`) does not match.
+- `429 RATE_LIMITED`: more than `libreoutbox.feedback.requests-per-minute` calls per provider and
+  node. The provider retries later.
+
+## Webhook endpoints
+
+### Saving a webhook endpoint fails with `INSECURE_URL`
+
+- **Cause**: the URL does not use `https`. Plain `http` is only accepted while private networks are
+  allowed.
+- **Fix**: use an HTTPS URL.
+
+### Sequence webhook steps fail with `WEBHOOK_CONNECTION_FAILED` or `WEBHOOK_DESTINATION_FORBIDDEN`
+
+- **Cause**: the endpoint is unreachable, or its host resolves to a private address while
+  `LIBREOUTBOX_NETWORK_ALLOWPRIVATENETWORKS=false`.
+- **Fix**: make the endpoint reachable from worker nodes on a public address. Redirects are never
+  followed (`WEBHOOK_REDIRECT_NOT_FOLLOWED`), so use the final URL.
+
+## MCP and AI assistants
+
+### The assistant cannot find the authorization server
+
+- **Cause**: the reverse proxy does not forward `/.well-known/*` or `/mcp`, or
+  `LIBREOUTBOX_PUBLIC_URL` differs from the URL the assistant uses. Clients compare the issuer and
+  resource URLs literally.
+- **Fix**: forward `/api/*`, `/mcp` and `/.well-known/*`, and set `LIBREOUTBOX_PUBLIC_URL` to the exact public
+  origin, with `https` and without a trailing slash. Check that
+  `https://api.example.com/.well-known/oauth-authorization-server` and
+  `https://api.example.com/.well-known/oauth-protected-resource/mcp` are reachable from the internet.
+  The MCP server URL is `https://api.example.com/mcp`; the old `/api/mcp` path no longer exists.
+
+### The consent page does not open or shows an error
+
+- **Fix**: set `LIBREOUTBOX_DASHBOARD_URL` to your web UI's public URL, for example
+  `https://app.example.com`, and make sure the web UI can call the API with the user's session (see
+  the sign-in problems above). The consent page is `<web UI URL>/oauth/consent`.
+
+### An invitation link opens the wrong site
+
+- **Fix**: set `LIBREOUTBOX_DASHBOARD_URL` to your web UI's public URL. Links already shared keep the
+  old address; create a new invitation.
+
+## Database
+
+### Requests or jobs time out waiting for a database connection
+
+- **Cause**: the connection pool is smaller than the work the node does, or the database refuses new
+  connections because the sum of all pools exceeds `max_connections`.
+- **Fix**: size the pool as described in [Database](/self-hosting/database/): at least twice
+  `max-concurrent-requests` plus the worker threads of the node's roles, and the total below
+  `max_connections`.
+
+### The first start of several nodes fails while creating tables
+
+- **Cause**: the sequence engine cannot coordinate table creation between nodes on an empty database.
+- **Fix**: stop all nodes, start one, wait until it is ready, then start the others.
+
+## Next steps
+
+- Set up [observability](/self-hosting/observability/) so problems show up before users report
+  them.
+- Look up settings in the [configuration reference](/self-hosting/configuration/).
+- Look up error codes in the [API reference](/api-reference/).

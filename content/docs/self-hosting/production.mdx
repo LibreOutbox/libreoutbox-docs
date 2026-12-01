@@ -1,0 +1,224 @@
+---
+title: Production deployment
+description: Deploy LibreOutbox inside your private network with the example Compose file, the handful of settings you must change and the first-run setup.
+icon: Globe
+---
+
+A production installation runs the same four parts as the trial: the server, the template renderer,
+the web UI and PostgreSQL. The example Compose file in the LibreOutbox repository sets them up with
+hardened containers. You need a container runtime with Compose, `git` and `openssl`, and two host
+names on the same site, such as `api.example.com` and `app.example.com`.
+
+## Keep it private
+
+We recommend running LibreOutbox inside a private network, with no public entry point to the web UI
+or the API.
+
+LibreOutbox is built with security as its first priority, but no software is free of bugs, and an
+email platform holds things attackers want: your contacts, your provider credentials and the
+ability to send email in your name. The surest protection is to not be reachable at all. If a
+vulnerability is ever found in LibreOutbox or one of its dependencies, a private installation is
+still out of reach, and you have time to upgrade calmly instead of racing an attacker.
+
+You give up very little:
+
+- **Your apps** run in the same network, so they send email and record events through the API as
+  usual.
+- **Your team** uses the web UI over your VPN or zero-trust network.
+- **Email still goes out**: LibreOutbox only needs outgoing connections to your providers, and an
+  outgoing connection opens nothing to the internet.
+
+A few features do need requests from the internet, because they come from your recipients or from
+other services. Allow only the paths of the features you use, and keep everything else private:
+
+| Feature                 | Who calls it                   | Paths                         |
+| ----------------------- | ------------------------------ | ----------------------------- |
+| Unsubscribe links       | Your recipients' inboxes       | `/api/u/*`                    |
+| Open and click tracking | Your recipients' email clients | `/api/t/*`                    |
+| Delivery feedback       | Your provider, such as Brevo   | `/api/v1/provider-feedback/*` |
+
+- **Unsubscribe links are required as soon as you send marketing email:** mailbox providers expect a
+  working one-click unsubscribe.
+- **Tracking is optional:** without it, turn off open and click tracking in the workspace settings.
+- **Or let the provider track:** providers such as Brevo track opens and clicks and report them
+  with their delivery feedback. Set the provider's **Open and click tracking** to the provider:
+  `/api/t/*` stays private, and opens and clicks still appear everywhere. Keep the workspace
+  settings on, since they decide what is tracked; to rule out LibreOutbox's own tracking, set `libreoutbox.messaging.open-tracking` and `click-tracking` to
+  `false` ([configuration](/self-hosting/configuration/#messages-and-tracking)).
+- **Delivery feedback:** without it, bounces and complaints from a provider that reports them by
+  webhook go unnoticed, and so do the opens and clicks it tracks. SMTP providers report errors while
+  sending, so they need nothing public.
+
+None of these paths shows a sign-in page or any of your data: every request needs an unguessable
+token from an email or from a provider's set-up.
+
+### How to publish the paths
+
+Pick either; the web UI and the rest of the API stay private.
+
+- **A reverse proxy with an allowlist.** Your proxy, such as nginx, Caddy or your cloud's load
+  balancer, forwards only the paths above to LibreOutbox and answers `404` for everything else. Give
+  LibreOutbox one host name, set it as `LIBREOUTBOX_PUBLIC_URL`, and let that name resolve inside
+  your network to the full installation and on the internet to the allowlisting proxy (split DNS).
+- **Your own app as the front door.** Nothing of LibreOutbox is published. Your app, which is public
+  anyway, receives the requests through [email links](#email-links-through-your-own-app) and
+  forwards them over your private network.
+
+### Email links through your own app
+
+Workspace owners set each email link as a URL template under **Settings → Email links**. A link
+left empty uses the default: `LIBREOUTBOX_PUBLIC_URL` followed by LibreOutbox's own path.
+
+One installation then serves every brand on its own domain. A workspace for `example1.com` sets
+one-click unsubscribe to `https://api.example1.com/one-click-unsubscribe?token={token}`: your app
+receives the mail client's `POST` and calls `POST /api/u/{token}` on LibreOutbox. A workspace for
+`example2.com` uses its own domain.
+
+| Email link            | Placeholders         | Forward to LibreOutbox                                     |
+| --------------------- | -------------------- | ---------------------------------------------------------- |
+| One-click unsubscribe | `{token}`            | `POST /api/u/{token}`                                      |
+| Unsubscribe link      | `{token}`            | `GET /api/u/{token}`, and the `POST` of its confirm button |
+| Open tracking         | `{token}`            | `GET /api/t/o/{token}`                                     |
+| Click tracking        | `{token}`, `{index}` | `GET /api/t/c/{token}/{index}`                             |
+| Delivery feedback     | `{token}`            | `POST /api/v1/provider-feedback/{token}`                   |
+
+- **Forward unchanged.** Keep the method, the body and the `User-Agent` header, which tells
+  automated opens from people, and return the response as is: a page, an image or a redirect.
+- **Fallback.** The body unsubscribe link falls back to the one-click template.
+- **Rules.** Templates use `https` (`http` only for loopback hosts, or while
+  [private networks are allowed](/self-hosting/configuration/#http-security-and-network)), contain
+  each placeholder exactly once and never in the host, and are at most 500 characters long.
+- **Domains.** LibreOutbox does not check that a workspace owns these domains. Its endpoints never
+  change, so links already sent keep working.
+
+### AI assistants
+
+An AI assistant that runs on your own computer, such as Claude Code, VS Code or Cursor, connects
+from there, so it works over your VPN with nothing published.
+
+<Callout title="MCP needs access to your private network">
+  In a private setup, the MCP server is reachable only from inside your network. To use an AI
+  assistant, the device it runs on must be connected to that network, for example through your VPN.
+  Without the VPN connection, the assistant cannot reach LibreOutbox.
+</Callout>
+
+Assistants in the cloud are different: custom connectors in Claude (on the web, in the desktop and
+mobile apps) and connectors in ChatGPT connect from the provider's servers, not from your device. To
+use them, also publish `/mcp`, `/.well-known/*` and `/api/oauth/*`, ideally only to the IP ranges
+the provider publishes for its connectors. You still approve each connection on the consent page of
+the web UI over your VPN.
+
+Every assistant, local or in the cloud, uses `<LIBREOUTBOX_PUBLIC_URL>/mcp` as the server address,
+because its access is bound to that address for the whole installation. With split DNS, that
+address works over your VPN as well as for the connectors you allow. Email links do not change
+this: MCP stays on LibreOutbox's own host.
+
+<Steps>
+<Step>
+
+### Get the deployment files
+
+```sh
+git clone --depth 1 https://github.com/LibreOutbox/libreoutbox.git
+cd libreoutbox/deploy
+cp .env.example .env
+```
+
+</Step>
+<Step>
+
+### Change the settings you must change
+
+Edit `.env`. These are the only settings a typical installation needs:
+
+| Setting                       | Value                                                                                                                            |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD`           | A long random password, for example from `openssl rand -hex 24`.                                                                 |
+| `LIBREOUTBOX_ENCRYPTION_KEYS` | `k1:` followed by 32 random bytes: `echo "k1:$(openssl rand -base64 32)"`.                                                       |
+| `LIBREOUTBOX_PUBLIC_URL`      | The server's own public address, such as `https://api.example.com`: for MCP and the default base of email links.                 |
+| `LIBREOUTBOX_DASHBOARD_URL`   | The public URL of the web UI, such as `https://app.example.com`. Invitation links and the AI assistant consent page point to it. |
+| `LIBREOUTBOX_COOKIE_DOMAIN`   | Their shared parent domain, such as `example.com`.                                                                               |
+
+Everything else has a safe default. Every setting is listed in the
+[configuration reference](/self-hosting/configuration/).
+
+<Callout type="warn" title="Back up the encryption key">
+  `LIBREOUTBOX_ENCRYPTION_KEYS` encrypts stored credentials, such as provider passwords and webhook
+  signing secrets. Without it, you must enter all of them again. Keep a copy away from your database
+  backups.
+</Callout>
+
+</Step>
+<Step>
+
+### Start the stack
+
+```sh
+docker compose up -d
+```
+
+The server, two renderer replicas, the web UI and PostgreSQL start. Ports are bound to `127.0.0.1`
+only, so nothing is reachable from other machines yet.
+
+</Step>
+<Step>
+
+### Put a reverse proxy in front
+
+Use any reverse proxy that terminates TLS. Inside your private network:
+
+- Serve `https://api.example.com` from port 8080. Forward `/api/*`, `/mcp` and `/.well-known/*`,
+  keep the `Authorization` header, set `X-Forwarded-For` and `X-Forwarded-Proto`, and do not buffer
+  `/mcp` responses.
+- Serve `https://app.example.com` from port 3000.
+
+If you use features that need requests from the internet, publish only their paths as
+[described above](#how-to-publish-the-paths), and answer `404` for everything else. Never publish the web UI, `/internal/*` (health, metrics, the OpenAPI document) or any other
+part of `/api`.
+
+Enable hybrid post-quantum key exchange (`X25519MLKEM768`) if your proxy supports it; see
+[post-quantum readiness](/self-hosting/security/#post-quantum-readiness).
+
+</Step>
+<Step>
+
+### Complete the first-run setup
+
+Read the one-time setup code and open the web UI:
+
+```sh
+docker compose logs libreoutbox | grep -A 6 "not set up yet"
+```
+
+Enter the code, your name, email address, password and first workspace. You are signed in as its
+owner, and the code stops working. Do this before you publish any path to the internet: until
+then, anyone with the code can create the owner account.
+
+</Step>
+</Steps>
+
+## Before you go live
+
+- Pin the images to a release instead of `latest`, and [verify them](/self-hosting/security/#verify-release-images).
+- Set up [backups](/self-hosting/backups-and-upgrades/) of the database and the encryption key.
+- Publish SPF, DKIM and DMARC records for your sending domain, as your
+  [provider](/guides/set-up-a-provider/) describes.
+- Review the [security checklist](/self-hosting/security/) and turn on
+  [observability](/self-hosting/observability/).
+
+To use a database of your own instead of the bundled one, see [Database](/self-hosting/database/).
+To scale beyond one server node, see [Architecture](/self-hosting/architecture/#scale-out).
+
+## Next steps
+
+<Cards>
+  <Card title="Configuration reference" href="/self-hosting/configuration/">
+    Every setting, with its default.
+  </Card>
+  <Card title="Security" href="/self-hosting/security/">
+    Hardening, key rotation and post-quantum readiness.
+  </Card>
+  <Card title="Troubleshooting" href="/self-hosting/troubleshooting/">
+    Common problems and their fixes.
+  </Card>
+</Cards>
