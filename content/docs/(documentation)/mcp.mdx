@@ -1,0 +1,59 @@
+---
+title: MCP server
+description: Let your AI agent operate LibreOutbox through the built-in MCP server, with the permissions you choose.
+icon: Bot
+---
+
+The [Model Context Protocol](https://modelcontextprotocol.io) is an open standard that lets AI agents
+use tools in other applications. Once connected, your agent works on your behalf: you ask in plain
+language, and it calls LibreOutbox for you.
+
+The agent can do almost everything you can do in the [web UI](/web-ui/), for example:
+
+- find a contact, update their attributes or check why an email to them bounced;
+- edit templates, layouts and partials, preview them with sample data and publish them;
+- build a [sequence](/concepts/sequences/), an [audience](/concepts/audiences/) or a [campaign](/concepts/marketing-emails/);
+- set up providers and webhook endpoints, search sent email and read the audit log;
+- send a transactional email, record an [event](/concepts/events/) and report on delivery.
+
+A few things stay with people: API keys, MCP connections, members, invitations and roles, creating,
+changing or deleting workspaces, and provider feedback URLs.
+
+## How connecting works
+
+You add your server's MCP address to an agent that supports MCP. The agent opens a LibreOutbox page
+in your browser, where you sign in, pick one or more workspaces and choose the permissions to grant.
+
+- **You approve every connection** and see which app is asking.
+- **Only the workspaces you picked.** The agent names a workspace in every call.
+- **Never more than your role.** Each call is checked against your current membership and role, so
+  if you leave a workspace or your role changes, the agent's access changes with it.
+- **No keys to copy.** Agents sign in with OAuth, not with [API keys](/rest-api/).
+
+## Built-in safety
+
+- **Campaign launches need your confirmation.** The agent first shows you who will receive what, and
+  sends nothing until you confirm.
+- **Tools say what they do**, such as reading, deleting or sending email, so a good agent asks before
+  it acts.
+- **Retries never send twice**, and tools never return passwords or API keys.
+- **The audit log** records connections and shows changes as made by the user via the app.
+
+## Manage connections
+
+Open **Settings → MCP connections** to see the agents you connected under **Your connections**,
+change their workspaces or disconnect them. Owners and admins also see every agent that uses their
+workspace, under **Connected apps in** your workspace. They can remove
+the workspace from one connection, from all connections of one app, or from all connections; the
+user's other workspaces are not affected. A connection left without workspaces ends.
+
+## Next steps
+
+<Cards>
+  <Card title="Connect an AI assistant" href="/guides/connect-ai-assistant/">
+    Set up your first connection step by step.
+  </Card>
+  <Card title="MCP server reference" href="/api-reference/mcp-server/">
+    The endpoint, tools and scopes.
+  </Card>
+</Cards>

@@ -1,0 +1,56 @@
+---
+title: REST API
+description: Connect your apps to LibreOutbox over HTTP, with API keys that belong to one workspace.
+icon: Braces
+---
+
+Your apps and scripts can do everything the web UI does: send email, manage contacts, record events,
+run campaigns and more. The [API reference](/api-reference/) describes every operation, generated
+from the server's OpenAPI document.
+
+## API keys
+
+Your apps authenticate with an API key, sent as a bearer token:
+
+```sh
+curl http://localhost:8080/api/v1/contacts \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+- **A key belongs to one [workspace](/concepts/workspaces/).** Every request made with it works there only.
+- **A key has scopes**, such as `messages:send` or `contacts:read`, and can do nothing beyond them.
+  See [roles and permissions](/concepts/users/roles-and-permissions/).
+- **A key belongs to the workspace, not to a person**, so it keeps working when the member who
+  created it leaves.
+- **A key is shown once.** LibreOutbox stores only a hash, so copy it when you create it.
+
+## Create a key
+
+1. Open **Settings → API keys** and choose **Create API key**.
+2. Name it after the app that will use it, such as `Checkout service`.
+3. Choose its scopes. The web UI suggests what a typical backend needs: send email, record events,
+   and read and write contacts.
+4. Optionally set an expiry date, then choose **Create key** and copy the key.
+
+You can only grant scopes you hold yourself.
+
+## Good practice
+
+- **One key per app**, so you can revoke one without breaking the others. The list shows when each
+  key was last used.
+- **Grant only what is needed.** A service that only records events needs only `events:write`.
+- **Keep keys on your servers**, never in source code, browser JavaScript, mobile apps or logs.
+- **Rotate keys**: create a new key, deploy it, check that the old one is unused, then revoke it.
+
+AI agents do not use API keys: they connect through the [MCP server](/mcp/) with your own sign-in.
+
+## Next steps
+
+<Cards>
+  <Card title="API reference" href="/api-reference/">
+    Errors, pagination, idempotency and every endpoint.
+  </Card>
+  <Card title="Send your first transactional email" href="/guides/send-transactional-email/">
+    Your first API call, step by step.
+  </Card>
+</Cards>
