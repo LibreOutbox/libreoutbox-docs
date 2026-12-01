@@ -1,0 +1,70 @@
+---
+title: Providers
+description: The email delivery accounts a workspace sends through, such as an SMTP server or an email service's API.
+icon: Plug
+---
+
+LibreOutbox renders, queues and tracks your email, but the last step, delivery to the inbox, belongs
+to an email service. A _provider_ is your account at that service, set up in a workspace with its
+credentials, a sender address and a send rate.
+
+Your apps, templates and contacts never talk to the service directly. Changing services is a change
+in the web UI, not in your code.
+
+## Provider types
+
+Each provider type connects one kind of email service. These are available today, and more are on
+the way:
+
+| Provider type                            | What it is                                                     | Delivery feedback                                                |
+| ---------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------- |
+| [SMTP server](/concepts/providers/smtp/) | Any SMTP server or relay.                                      | Only the rejections the server gives while sending.              |
+| [Brevo](/concepts/providers/brevo/)      | Brevo's transactional email API.                               | Deliveries, bounces, complaints, opens, clicks and unsubscribes. |
+| [Console](/concepts/providers/console/)  | Logs each email instead of sending it. Local development only. | None.                                                            |
+
+A workspace can have several providers, for example one for receipts and another for newsletters.
+
+<Callout title="Missing a provider?">
+  Most email services accept SMTP, so the SMTP server type often works already. For a native
+  integration, see [Integrate a new provider](/guides/integrate-a-new-provider/), or ask for it in
+  [Community and support](/community/).
+</Callout>
+
+## The default provider
+
+The first provider of a workspace becomes its default. Sequences always send through the default,
+while an API request or a campaign can name another provider. Choose **Make default** to change it.
+If you delete the default, the oldest remaining provider takes over.
+
+You can also disable a provider, for example while you rotate its credentials. Email that would use
+it waits or fails until you enable it again.
+
+## Delivery feedback
+
+Handing an email over is not the same as delivering it. Provider types with delivery feedback tell
+LibreOutbox what happens next, through a secret feedback URL that you register at the service.
+LibreOutbox then updates the email's status, adds [suppressions](/concepts/suppressions/) and records
+[events](/concepts/events/).
+
+The feedback URL is shown only once. If you lose it, or think it leaked, issue a new one; the old URL
+stops working at once.
+
+## Open and click tracking
+
+LibreOutbox tracks opens and clicks itself by default. If a provider type can track them too, you can
+let the service do it instead, under **Open and click tracking** on the provider. Only one source
+counts, so nothing is counted twice. See [Tracking](/monitoring/tracking/#who-tracks).
+
+## Next steps
+
+<Cards>
+  <Card title="Set up a provider" href="/guides/set-up-a-provider/">
+    Add a provider, test it and make it the default.
+  </Card>
+  <Card title="Tracking" href="/monitoring/tracking/">
+    What LibreOutbox does with delivery feedback.
+  </Card>
+  <Card title="Integrate a new provider" href="/guides/integrate-a-new-provider/">
+    Add support for another email service.
+  </Card>
+</Cards>

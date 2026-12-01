@@ -1,0 +1,52 @@
+---
+title: Console
+description: A development-only provider type that logs each email instead of sending it.
+icon: SquareTerminal
+---
+
+Use it to work on your app, templates and sequences without an email account and without emailing
+real people. Each email becomes one line in the server log and counts as sent.
+
+A server offers it only when its administrator enables it, and the
+web UI marks it **Development only**. Never use it in production: every email "succeeds", but nobody
+receives anything.
+
+## What you need
+
+- A LibreOutbox server with the console provider type enabled. Your administrator switches it on in
+  the [configuration](/self-hosting/configuration/#providers); the server's local development setup
+  enables it already.
+
+## Settings
+
+The console provider type has no settings of its own. Enter a name and the **From email** like for
+any other provider.
+
+## Set it up
+
+<Steps>
+  <Step>Open **Providers**, choose **New provider** and pick **Console (development)**.</Step>
+  <Step>Enter a name and the **From email**, then choose **Create provider**.</Step>
+  <Step>Choose **Send test**, and find the line `Console delivery` in the server log.</Step>
+</Steps>
+
+## Good to know
+
+- **The log holds no content.** Each line shows the message reference, the recipient's domain and the
+  length of the subject, never addresses or the email itself. To read the rendered email, open it
+  under **Messages**.
+- **Every email counts as delivered.** There is no delivery feedback, so bounces and complaints never
+  happen.
+- **Want to see real emails?** Use an [SMTP server](/concepts/providers/smtp/) that points to a local test
+  inbox instead, like the trial stack in the [quickstart](/quickstart/).
+
+## Next steps
+
+<Cards>
+  <Card title="Try it locally" href="/self-hosting/">
+    Run LibreOutbox with a test inbox on your machine.
+  </Card>
+  <Card title="SMTP server" href="/concepts/providers/smtp/">
+    Send through a real or test SMTP server.
+  </Card>
+</Cards>

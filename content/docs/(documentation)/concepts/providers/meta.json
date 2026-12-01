@@ -1,0 +1,5 @@
+{
+  "title": "Providers",
+  "icon": "Plug",
+  "pages": ["smtp", "brevo", "console"]
+}
