@@ -1,0 +1,75 @@
+---
+title: Tracking
+description: Deliveries, bounces, complaints, opens and clicks, and what the numbers can and cannot tell you.
+icon: MousePointerClick
+---
+
+LibreOutbox combines two sources: the delivery feedback your [provider](/concepts/providers/) reports, and
+open and click tracking.
+
+## Deliveries, bounces and complaints
+
+Providers such as Brevo report what happens to each email through [delivery feedback](/concepts/providers/#delivery-feedback).
+LibreOutbox records it on the [message](/monitoring/sent-emails/) and as an [event](/concepts/events/), and acts on it:
+
+- A **hard bounce** (the mailbox does not exist) suppresses the address right away.
+- **Soft bounces** (a full mailbox, a temporary problem) suppress it only when they keep happening.
+- A **complaint** (marked as spam) suppresses the address and unsubscribes the contact.
+
+A campaign pauses itself when too many emails bounce or cause complaints. SMTP servers report
+only the rejections they give while accepting an email.
+
+## Opens and clicks
+
+- An **open** is recorded when the mail app loads a tiny invisible image in the email.
+- A **click** is recorded when the reader follows a link, which passes through LibreOutbox first.
+
+[Email links](/concepts/workspaces/#email-links) can put both on your domain.
+
+Each workspace decides what is tracked, per category:
+
+|                     | Opens | Clicks |
+| ------------------- | ----- | ------ |
+| Marketing email     | On    | On     |
+| Transactional email | On    | Off    |
+
+Click tracking is off for transactional email because rewritten links can break one-time links,
+such as password resets, when a security scanner opens them first. Owners can change these
+defaults, and a single transactional send can [override them](/concepts/transactional-emails/).
+Previews and test sends are never tracked.
+
+## Who tracks
+
+Each provider's **Open and click tracking** setting decides. By default LibreOutbox adds the image
+and rewrites the links. Providers that track themselves, such as [Brevo](/concepts/providers/brevo/),
+can do it instead and report it as [delivery feedback](/concepts/providers/#delivery-feedback).
+
+Opens and clicks still show in statistics and reports once the feedback webhook is set up, and
+your server needs no [public tracking links](/self-hosting/production/#keep-it-private).
+Only one source counts, so nothing is counted twice.
+
+## What the numbers mean
+
+- **Opens are an estimate.** Many mail apps block images, so real opens are higher than recorded
+  ones. Others, such as Apple Mail with Mail Privacy Protection, load every image on arrival: these
+  _automated_ opens are marked **Privacy proxy** on the message, and campaign reports count only
+  opens by people.
+- **Clicks are more reliable**, though security scanners add a few.
+- Each message counts at most one open, and one click per link.
+- Clicked addresses are stored without their query string, which often carries personal data.
+
+Use opens to compare campaigns, and clicks and your own [events](/concepts/events/) to measure results.
+
+## Next steps
+
+<Cards>
+  <Card title="Marketing emails" href="/concepts/marketing-emails/">
+    Read the numbers in a campaign report.
+  </Card>
+  <Card title="Suppressions" href="/concepts/suppressions/">
+    What bounces and complaints block.
+  </Card>
+  <Card title="Sequences" href="/concepts/sequences/">
+    Follow up when someone opens or clicks.
+  </Card>
+</Cards>

@@ -1,0 +1,62 @@
+---
+title: Sent emails
+description: Find any email you sent, follow its delivery, preview it safely, and search your workspace.
+icon: Inbox
+---
+
+LibreOutbox keeps a record of every email it sends, called a _message_: who it went to, which template
+version it used, where it came from (the API, a sequence, a campaign or a test) and everything that
+happened to it.
+
+## Find an email
+
+Open **Messages** to see every email of the workspace, newest first. Search by what you usually have
+at hand: the recipient's address, the message ID, your idempotency key, or the provider's message ID
+from your provider's logs. Filters narrow the list by status, origin, template, campaign and time.
+
+You can also start from a person: a contact's activity lists the emails sent to them.
+
+## Follow its delivery
+
+| Status       | Meaning                                                    |
+| ------------ | ---------------------------------------------------------- |
+| `QUEUED`     | Waiting to be sent, or waiting for a retry.                |
+| `SENT`       | Your provider accepted it.                                 |
+| `FAILED`     | It could not be sent; the error code says why.             |
+| `SUPPRESSED` | Not sent, because the recipient cannot receive this email. |
+| `CANCELLED`  | You cancelled it before it was sent.                       |
+
+`SENT` means your provider took the email, not that it reached the inbox. Later reports, such as
+deliveries, bounces, opens and clicks, appear on the message as they arrive. See
+[tracking](/monitoring/tracking/).
+
+## Preview it safely
+
+Open a message to see the email as the recipient received it, in HTML and plain text. The preview is
+never tracked: viewing it records no open, its links record no clicks, and its unsubscribe link does
+nothing. Links open only after you confirm, with a stronger warning for links that look single-use,
+such as password resets.
+
+LibreOutbox keeps the content needed for a preview for a limited time. After that, the message and
+its history stay, but the preview is gone.
+
+## Quick search
+
+Press <kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd> <kbd>K</kbd> on a Mac) anywhere in the web UI to
+search the whole workspace: contacts, messages, events, campaigns, templates, sequences, audiences
+and webhook endpoints. Search matches an exact identifier or the start of a value: `ada` finds
+`ada@example.com`, but `example` does not.
+
+## Next steps
+
+<Cards>
+  <Card title="Tracking" href="/monitoring/tracking/">
+    Bounces, complaints, opens and clicks.
+  </Card>
+  <Card title="Troubleshooting" href="/self-hosting/troubleshooting/">
+    Find out why an email failed.
+  </Card>
+  <Card title="Messages API" href="/api-reference/messages/">
+    Search and preview messages from code.
+  </Card>
+</Cards>

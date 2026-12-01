@@ -1,0 +1,6 @@
+{
+  "title": "Monitoring",
+  "icon": "Activity",
+  "defaultOpen": true,
+  "pages": ["sent-emails", "tracking"]
+}

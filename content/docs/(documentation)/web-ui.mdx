@@ -1,0 +1,49 @@
+---
+title: Web UI
+description: The browser app where your team manages LibreOutbox, from templates and campaigns to providers and members.
+icon: LayoutDashboard
+---
+
+Everything you can do through the [REST API](/rest-api/), you can do here, visually: write templates
+with a live preview, build sequences, launch campaigns and follow every email.
+
+## What you find where
+
+| Area          | Pages                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **Dashboard** | Sending activity, recent emails and a getting-started checklist.                                                   |
+| **Audience**  | [Contacts](/concepts/contacts/), [Audiences](/concepts/audiences/) and [Suppressions](/concepts/suppressions/).    |
+| **Messaging** | [Templates](/concepts/templates/), [Sequences](/concepts/sequences/) and [Campaigns](/concepts/marketing-emails/). |
+| **Activity**  | [Messages](/monitoring/sent-emails/) and [Events](/concepts/events/).                                              |
+| **Providers** | The [providers](/concepts/providers/) that deliver your email.                                                     |
+| **Settings**  | General, Members, MCP connections, API keys, Webhooks and the Audit log.                                           |
+
+Your own name and password are under **Account**, in the user menu.
+
+## Made for daily work
+
+- **Quick search**: press <kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd> <kbd>K</kbd> on a Mac) to find
+  any contact, email, template or campaign.
+- **Workspace menu**: switch between the [workspaces](/concepts/workspaces/) you belong to.
+- **Your role decides**: the web UI hides actions your [role](/concepts/users/roles-and-permissions/) does
+  not allow.
+- **Safe by default**: launches ask you to confirm the number of recipients, and previews of sent
+  email are never tracked.
+- **Light and dark themes**.
+
+## How it connects
+
+The web UI is a separate app that talks to your LibreOutbox server through the same REST API as your
+own apps. You sign in with your [user](/concepts/users/) account; no API key is needed. Your administrator
+runs it next to the server; see [Self-hosting](/self-hosting/).
+
+## Next steps
+
+<Cards>
+  <Card title="Quickstart" href="/quickstart/">
+    Try the web UI on your machine.
+  </Card>
+  <Card title="Send a campaign" href="/guides/send-a-campaign/">
+    A complete task in the web UI.
+  </Card>
+</Cards>
