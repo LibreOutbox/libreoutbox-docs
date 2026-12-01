@@ -1,0 +1,153 @@
+---
+title: MCP server
+description: Endpoint, OAuth authorization, client registration, scopes and tools of the MCP server.
+icon: Bot
+---
+
+This reference is for MCP client developers and operators. To connect an assistant, follow
+[Connect an AI assistant](/guides/connect-ai-assistant/); for what it can do, see [MCP server](/mcp/).
+
+## Endpoint
+
+| Property    | Value                                                             |
+| ----------- | ----------------------------------------------------------------- |
+| URL         | Your public URL followed by `/mcp`: `https://api.example.com/mcp` |
+| Transport   | Streamable HTTP, stateless (no sessions)                          |
+| Protocol    | MCP revision `2025-11-25` and earlier revisions                   |
+| Credentials | OAuth 2.1 access tokens issued by LibreOutbox for this URL only   |
+
+The URL is also the resource identifier that access tokens name as their audience, so the public URL
+must be exactly the origin clients reach. Your reverse proxy must forward `/mcp`, `/api/*` and
+`/.well-known/*` to LibreOutbox (see [Production](/self-hosting/production/)).
+
+API keys, web UI cookies and tokens for any other audience get `401` with a `WWW-Authenticate`
+header that points the client to the discovery document. Access tokens are never accepted on the REST
+API. Browser requests from an `Origin` that is not allowed are refused, to prevent DNS rebinding.
+
+## Authorization
+
+Clients use the OAuth 2.1 authorization code flow with PKCE (`S256` only):
+
+| Endpoint                                        | Purpose                                                             |
+| ----------------------------------------------- | ------------------------------------------------------------------- |
+| `GET /.well-known/oauth-protected-resource/mcp` | Protected resource metadata (RFC 9728), also served without `/mcp`. |
+| `GET /.well-known/oauth-authorization-server`   | Authorization server metadata (RFC 8414).                           |
+| `GET /api/oauth/authorize`                      | Starts an authorization; redirects the browser to the consent page. |
+| `POST /api/oauth/token`                         | Exchanges a code or a refresh token (form-encoded).                 |
+| `POST /api/oauth/revoke`                        | Revokes a token and with it the whole connection (RFC 7009).        |
+
+A `resource` parameter (RFC 8707), when sent, must be the MCP URL. Authorization responses carry
+`iss` (RFC 9207), and the OAuth endpoints answer errors in the OAuth format
+(`{"error": "invalid_grant"}`), not in the API's error shape.
+
+The consent page is part of the web UI, at `<dashboard URL>/oauth/consent` unless the operator sets
+another URL. See the [configuration reference](/self-hosting/configuration/) for every OAuth and MCP
+setting.
+
+### Client registration
+
+Clients register only with a Client ID Metadata Document: the `client_id` is an HTTPS URL that serves
+the client's name and redirect URIs. Dynamic client registration (RFC 7591) is not supported, so the
+metadata has no `registration_endpoint`.
+
+- LibreOutbox fetches the document only when a signed-in user opens the consent page, over HTTPS,
+  from public addresses, without following redirects, with a 3-second timeout and a 16 KiB limit.
+- The document must describe a public client: no client secret, the `authorization_code` and
+  `refresh_token` grants, and the `code` response type.
+- Redirect URIs must match exactly. They are HTTPS URLs, or loopback HTTP URLs on `localhost`,
+  `127.0.0.1` or `[::1]` with any port, for desktop and command-line clients.
+
+### Tokens
+
+| Token              | Lifetime and behaviour                                                                 |
+| ------------------ | -------------------------------------------------------------------------------------- |
+| Authorization code | Single use, valid for 1 minute.                                                        |
+| Access token       | Opaque, valid for 15 minutes. Revocation takes effect on the next request.             |
+| Refresh token      | Valid for 30 days and rotated on every use. Reusing an old one revokes the connection. |
+
+## Scopes
+
+Scopes are LibreOutbox permissions: `workspace:read`, `contacts:read`, `contacts:write`,
+`templates:read`, `templates:write`, `templates:publish`, `sequences:read`, `sequences:write`,
+`sequences:publish`, `audiences:read`, `audiences:write`, `campaigns:read`, `campaigns:write`,
+`campaigns:launch`, `messages:read`, `messages:send`, `events:read`, `events:write`,
+`providers:read`, `providers:manage`, `webhooks:manage`, `stats:read` and `audit:read`.
+
+- A connection belongs to one user and one client, and has one or more workspaces, chosen on the
+  consent page. Consenting again from the same client replaces its workspaces and scopes.
+- Access tokens name no workspace. On every call, the workspace must be one of the connection's and
+  the user must still be a member there; the granted scopes are then limited to the user's current
+  role. Otherwise the tool returns `WORKSPACE_NOT_ALLOWED`, the same whether the workspace exists or
+  not.
+- When a tool needs a scope the connection lacks but the role allows, the server answers `403` with
+  `error="insufficient_scope"`, so the client can ask for more.
+
+### Managing connections
+
+Users list their connections, replace a connection's workspaces or revoke it under
+`/api/v1/auth/me/oauth-grants`. Owners and admins (`api-keys:manage`) remove their workspace from one
+connection, from all connections of a client, or from all connections, under `/api/v1/oauth`; the
+user's other workspaces stay untouched. A connection left without workspaces is revoked. Adding,
+removing and revoking are recorded in each workspace's audit log. See the
+[Connected clients API](/api-reference/connected-clients/).
+
+## Tools
+
+Each tool runs the same logic as the matching REST operation, with the same permission and
+validation. Every tool except `list_workspaces` takes a required `workspaceId`, so assistants call
+`list_workspaces` first; it returns the connection's workspaces with the user's role and
+permissions in each. Tools return JSON, use the API's error codes and never return secrets; email
+content appears only in previews and revisions. Every tool declares the MCP annotations
+`readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`, so clients know when to ask
+the user first.
+
+| Area              | Tools                                                                                                                                                                                                                                                                            |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Workspaces        | `list_workspaces`, `get_workspace`, `get_stats_overview`, `search_workspace`, `list_audit_events`                                                                                                                                                                                |
+| Contacts          | `list_contacts`, `get_contact`, `find_contact`, `create_contact`, `upsert_contact`, `update_contact`, `delete_contact`, `get_contact_activity`, `list_suppressions`, `suppress_address`, `remove_suppression`                                                                    |
+| Audiences         | `list_audiences`, `get_audience`, `create_audience`, `update_audience`, `delete_audience`, `estimate_audience`, `list_audience_contacts`                                                                                                                                         |
+| Templates         | `list_templates`, `get_template`, `preview_template`, `create_template`, `update_template`, `publish_template`, `delete_template`, `list_template_revisions`, `get_template_revision`, `send_template_test`                                                                      |
+| Partials          | `list_partials`, `get_partial`, `create_partial`, `update_partial`, `delete_partial`, `list_partial_revisions`, `get_partial_revision`                                                                                                                                           |
+| Email             | `send_transactional_email`, `list_emails`, `get_email_status`, `get_email_lifecycle`, `preview_email`, `cancel_email`                                                                                                                                                            |
+| Events            | `track_event`, `list_events`                                                                                                                                                                                                                                                     |
+| Sequences         | `list_sequences`, `get_sequence`, `validate_sequence`, `create_sequence`, `update_sequence`, `publish_sequence`, `delete_sequence`, `list_sequence_versions`, `pause_sequence`, `resume_sequence`, `get_sequence_stats`                                                          |
+| Sequence runs     | `start_sequence`, `list_sequence_runs`, `get_sequence_run`, `cancel_sequence_run`                                                                                                                                                                                                |
+| Campaigns         | `list_campaigns`, `get_campaign`, `create_campaign`, `update_campaign`, `delete_campaign`, `send_campaign_test`, `prepare_campaign_launch`, `confirm_campaign_launch`, `pause_campaign`, `resume_campaign`, `cancel_campaign`, `get_campaign_report`, `list_campaign_recipients` |
+| Providers         | `list_provider_types`, `list_providers`, `get_provider`, `create_provider`, `update_provider`, `set_default_provider`, `delete_provider`, `send_provider_test`                                                                                                                   |
+| Webhook endpoints | `list_webhook_endpoints`, `get_webhook_endpoint`, `create_webhook_endpoint`, `update_webhook_endpoint`, `delete_webhook_endpoint`                                                                                                                                                |
+
+Layouts are templates of their own category, so the template tools manage them too. Provider and
+webhook secrets can be set but never read.
+
+Some actions stay in the web UI and the REST API for people only: API keys, MCP connections,
+members, invitations and roles, creating, changing or deleting workspaces, and provider feedback
+URLs.
+
+The server also offers four resources that explain its rule syntax, template language, sequences
+and campaign launch: `libreoutbox://guides/predicates`, `libreoutbox://guides/templates`,
+`libreoutbox://guides/sequences` and `libreoutbox://guides/campaign-launch`.
+
+### Launching a campaign
+
+Launching takes two calls, so an assistant cannot send to an audience without the user seeing what
+will happen:
+
+1. `prepare_campaign_launch` returns a summary (template, audience, eligible recipients, start time)
+   and a one-time `confirmationToken`. It sends nothing.
+2. `confirm_campaign_launch` launches with that token, from the same connection, within 15 minutes,
+   and only while the campaign is unchanged.
+
+### Retries
+
+`send_transactional_email` accepts an `idempotencyKey` and `track_event` an `eventId`. Reuse the same
+value when you retry, and the server sends or records it only once.
+
+## Limits
+
+| Limit                  | Default                                         |
+| ---------------------- | ----------------------------------------------- |
+| MCP requests           | 300 per connection and minute, per server node. |
+| Token and revoke calls | 60 per client address and minute, per node.     |
+| Authorization requests | 30 per client address and minute, per node.     |
+
+Requests over a limit get `429`.
