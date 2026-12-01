@@ -372,7 +372,10 @@ most weight, so make them specific.
 
 ## Security
 
-- No secrets in examples, ever. Write-only settings are described as write-only.
+- No secrets in examples, ever. Write-only settings are described as write-only. Connection
+  strings carry no password (`pg_dump` and other clients read it from `~/.pgpass` or the
+  environment). Write the host of a JDBC URL as a variable (`jdbc:postgresql://${DB_HOST}:5432/…`):
+  the secret scanner reports a JDBC URL with a literal host, even a placeholder.
 - Document secure defaults first; describe how to weaken a default only together with its risk.
 - Keep `/internal` endpoints described as internal-network only.
 
