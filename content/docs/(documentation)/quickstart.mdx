@@ -1,0 +1,89 @@
+---
+title: Quickstart
+description: Run LibreOutbox on your machine, add a provider and send your first email.
+icon: Rocket
+---
+
+It takes about ten minutes, and all you need is Docker with Docker Compose.
+
+<Steps>
+<Step>
+
+### Start LibreOutbox
+
+Download the trial Compose file from the LibreOutbox repository and start it:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/libreoutbox/libreoutbox/main/compose.yaml
+docker compose up -d
+```
+
+It starts the API on port 8080, the web UI on port 3000, a database, the template renderer and a
+local test inbox on port 8025. The trial stack is for trying LibreOutbox only; see
+[Production deployment](/self-hosting/production/) for a real installation.
+
+</Step>
+<Step>
+
+### Create your account
+
+Open `http://localhost:3000` and enter the trial setup code `trial-setup-code`, your name, email
+address and a password, and name your first [workspace](/concepts/workspaces/).
+
+</Step>
+<Step>
+
+### Add a provider
+
+A [provider](/concepts/providers/) delivers your email. The trial stack includes a test inbox that accepts
+everything:
+
+1. Open **Providers** and choose **New provider**.
+2. Pick **SMTP server**. Enter the host `mailpit`, port `1025`, security `NONE`, and the
+   **From email** `hello@example.com`.
+3. Choose **Create provider**, then **Send test**. Open `http://localhost:8025` to see the email.
+
+</Step>
+<Step>
+
+### Create a template and an API key
+
+1. Open **Templates**, choose **New template**, name it `Welcome` with the key `welcome`, pick
+   **Transactional** and choose **Create and edit**.
+2. The template starts with a short example. Choose **Publish**.
+3. Open **Settings → API keys**, choose **Create API key**, then **Create key**, and copy the key. It is
+   shown only once.
+
+</Step>
+<Step>
+
+### Send an email
+
+Replace `YOUR_API_KEY` with your key:
+
+```sh
+curl -X POST http://localhost:8080/api/v1/messages \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "template": "welcome", "to": { "email": "ada@example.com" } }'
+```
+
+LibreOutbox answers with the status `QUEUED` and sends the email in the background. It appears in the
+test inbox within seconds, and **Messages** in the web UI shows each delivery step.
+
+</Step>
+</Steps>
+
+## Next steps
+
+<Cards>
+  <Card title="Send your first transactional email" href="/guides/send-transactional-email/">
+    Add your own data, and retry safely.
+  </Card>
+  <Card title="Set up a provider" href="/guides/set-up-a-provider/">
+    Send through your own email service.
+  </Card>
+  <Card title="Templates" href="/concepts/templates/">
+    Personalise emails and share a layout between them.
+  </Card>
+</Cards>
