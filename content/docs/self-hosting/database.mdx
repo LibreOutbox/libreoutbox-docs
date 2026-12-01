@@ -1,0 +1,124 @@
+---
+title: Database
+description: Prepare PostgreSQL for LibreOutbox, understand its three schemas and migrations, and size the connection pools.
+icon: Database
+---
+
+LibreOutbox keeps all its state in one PostgreSQL database (version 16 or newer). The embedded H2
+database, used when you configure no data source, is for evaluation only.
+
+## Schemas
+
+| Schema        | Contents                                                                                        | Managed by                       |
+| ------------- | ----------------------------------------------------------------------------------------------- | -------------------------------- |
+| `libreoutbox` | Workspaces, contacts, templates, messages, the delivery queue, OAuth state and everything else. | LibreOutbox's migrations         |
+| `flowable`    | Runtime state of the sequence engine.                                                           | The sequence engine, on start-up |
+| `quartz`      | The clustered job scheduler's schedule and locks.                                               | LibreOutbox's migrations         |
+
+On start-up, the server creates the schemas that do not exist yet and runs its migrations. The three
+schemas refer to each other: always back up and restore the whole database.
+
+## Create the database
+
+<Steps>
+<Step>
+
+### Create a user and a database
+
+```sql
+CREATE USER libreoutbox WITH PASSWORD 'YOUR_DATABASE_PASSWORD';
+CREATE DATABASE libreoutbox OWNER libreoutbox;
+```
+
+</Step>
+<Step>
+
+### Create the schemas in advance (optional)
+
+If the user must not create schemas, have an administrator create them. LibreOutbox then does not
+need the `CREATE` privilege on the database:
+
+```sql
+CREATE SCHEMA IF NOT EXISTS libreoutbox AUTHORIZATION libreoutbox;
+CREATE SCHEMA IF NOT EXISTS flowable AUTHORIZATION libreoutbox;
+CREATE SCHEMA IF NOT EXISTS quartz AUTHORIZATION libreoutbox;
+```
+
+The user must own all three schemas, or have `USAGE` and `CREATE` on them, because migrations create
+and alter tables there.
+
+</Step>
+<Step>
+
+### Point the server at the database
+
+Add `reWriteBatchedInserts=true`, so batched inserts become multi-row inserts. It matters for
+sending throughput.
+
+```sh
+SPRING_DATASOURCE_URL=jdbc:postgresql://YOUR_DB_HOST:5432/libreoutbox?reWriteBatchedInserts=true
+SPRING_DATASOURCE_USERNAME=libreoutbox
+SPRING_DATASOURCE_PASSWORD=YOUR_DATABASE_PASSWORD
+```
+
+</Step>
+<Step>
+
+### Start one node first
+
+Start a single server node and wait until `/internal/health/readiness` answers `UP`. On an empty
+database the sequence engine creates its tables during this first start, and it cannot coordinate
+that between nodes. Start the other nodes afterwards.
+
+</Step>
+</Steps>
+
+## Migrations
+
+Migrations run automatically every time a node starts, so an upgrade only needs the new image. They
+are safe on several nodes at once, because the migration tool locks its tracking table.
+
+If your change process requires running migrations separately, set
+`LIBREOUTBOX_DATABASE_MIGRATE=false` on the nodes. Missing schemas are still created. To apply the
+migrations yourself:
+
+1. Take a backup of the database.
+2. Start one node of the new version with `LIBREOUTBOX_DATABASE_MIGRATE=true`, for example a
+   temporary container from the same image and configuration, and wait until it is ready. The
+   migrations are applied before the node accepts any work.
+3. Stop that node, or keep it, and start the other nodes with `LIBREOUTBOX_DATABASE_MIGRATE=false`.
+
+The setting covers LibreOutbox's own tables. The sequence engine always creates and upgrades its
+tables in the `flowable` schema when a node starts.
+
+## Size the connection pools
+
+Each server node keeps its own pool, 40 connections by default
+(`SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE`). What a node needs at peak depends on its roles:
+
+| Role     | Connections it needs at peak                                                                                          |
+| -------- | --------------------------------------------------------------------------------------------------------------------- |
+| `api`    | Up to `libreoutbox.security.max-concurrent-requests` (16) requests, some briefly holding a second connection.         |
+| `worker` | `libreoutbox.delivery.concurrency` (8) delivery batches and `libreoutbox.sequences.engine.threads` (8) sequence jobs. |
+
+Keep each pool at least twice the API limit plus the worker threads of the node's roles. The sum of
+all pools, plus connections for backups and maintenance, must stay below PostgreSQL's
+`max_connections`.
+
+| Installation                   | Pool per node | Total |
+| ------------------------------ | ------------- | ----- |
+| One node with all roles        | 40            | 40    |
+| 2 API nodes and 4 worker nodes | 40            | 240   |
+
+If you lower `max-concurrent-requests` or the worker concurrency, you can lower the pool with it.
+
+## Next steps
+
+<Cards>
+  <Card title="Backups and upgrades" href="/self-hosting/backups-and-upgrades/">
+    Back up the database and the key ring.
+  </Card>
+  <Card title="Production and scaling" href="/self-hosting/production/">
+    Size the rest of the installation.
+  </Card>
+</Cards>

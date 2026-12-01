@@ -1,0 +1,92 @@
+---
+title: The renderer
+description: Why templates run in a separate renderer service, the layers that sandbox them, and how to run and size the renderer safely.
+icon: Cpu
+---
+
+The renderer is the small service that turns [templates](/concepts/templates/) into emails. Its defences make
+it safe to run templates written by workspace members.
+
+## Why templates run in a separate service
+
+Templates are Handlebars programs written by people in your workspaces, and the data they render
+(contact attributes, event payloads) comes from outside. Both are untrusted. The LibreOutbox server
+therefore never executes template code. It calls the renderer instead:
+
+- when a template or partial is **saved**, to validate it and learn which variables and partials it
+  uses;
+- when emails are **sent**, to render one template for many recipients in one batch;
+- for **previews** and test sends.
+
+The renderer is stateless and holds no data or secrets. Run as many replicas as you need behind one
+service name; any replica answers any request. An outage only delays email, because the server
+renders inside durable delivery jobs and retries (see the
+[architecture](/self-hosting/architecture/#how-an-email-travels)).
+
+## Layers of defence
+
+Handlebars is not a sandbox on its own, so the renderer stacks several independent defences. A
+template must get past all of them to do harm.
+
+1. **A restricted template language.** Templates compile in strict mode with a fixed set of
+   [helpers](/guides/template-language/#helpers). Unknown helpers, triple-stash `{{{ }}}` and `{{& }}`
+   output, decorators, inline and dynamic partials, unknown `@` variables and prototype-related names
+   such as `__proto__` or `constructor` are rejected when the template is saved, with a stable error
+   code and position. Precompiled templates are never accepted.
+2. **Context-aware HTML rules.** The HTML body is escaped; the subject, preheader and text body are
+   plain text. Template output is rejected where escaping does not protect: inside `<script>` and
+   `<style>`, event handler attributes (`on…`), `style` and `srcdoc` attributes, tag and attribute
+   names, and unquoted attribute values. Partials may only appear in text content.
+3. **A URL allowlist.** The rendered HTML is parsed with a standards-compliant parser, and every URL
+   attribute (`href`, `src`, `srcset`, `action`, `background` and others) whose scheme is not `https`,
+   `http`, `mailto` or `tel` is removed, also inside conditional comments for older mail clients.
+4. **Limits everywhere.** Template and partial size, nesting depth, partial depth and count, request
+   size, recipients per batch, render data size and depth, array length, loop iterations, output size
+   and a wall-clock timeout per batch. The defaults are in the
+   [configuration reference](/self-hosting/configuration/#renderer-service).
+5. **Process isolation.** Every batch runs in a fresh child process that takes exactly one job and
+   exits, so nothing a template does can affect another batch. Processes are started in advance, so
+   this costs little latency. They run with the runtime's permission model (read-only access to the
+   application, no file writes, child processes, worker threads, native addons or network), a heap
+   limit and an empty environment. The HTTP process never compiles templates and kills a render
+   process that exceeds its time limit.
+6. **Container hardening.** The image has no shell, runs as a non-root user on a read-only root file
+   system, without capabilities and with `no-new-privileges`. It needs no published port and no
+   outbound network access.
+
+Logs and metrics never contain template source, partials, render data, rendered output or tokens. The
+renderer's test suite replays published Handlebars exploits, including prototype-pollution variants,
+and checks that they fail safely.
+
+## Authentication and network
+
+By default the renderer requires no credential: it belongs on an internal network that only server
+nodes can reach, without internet access. When that network is shared with other services, set the
+same random `LIBREOUTBOX_RENDERER_TOKEN` (32 to 512 characters) on the renderer and the server. The
+renderer then requires it as a bearer token on every `/v1` request and compares it in constant time.
+Health endpoints never need it.
+
+## Health and shutdown
+
+- `GET /health/live` answers while the process runs.
+- `GET /health/ready` answers once the pool of render processes has started, and `503` during start-up
+  and shutdown.
+
+The image has no shell or `curl`, so use HTTP probes from your orchestrator or the image's built-in
+health check. On `SIGTERM` the renderer stops accepting work, finishes running batches and exits;
+allow about 30 seconds.
+
+## Capacity
+
+Rendering is CPU-bound. Set `LIBREOUTBOX_RENDERER_MAX_CONCURRENCY` to the replica's CPU limit and add
+replicas when render time grows. Each batch pays a fixed cost for its fresh process, so larger batches
+render more emails per second. As an indication, one replica renders thousands of typical
+transactional emails per second on a few CPU cores; measure with your own templates. See
+[Architecture and scaling](/self-hosting/architecture/#scale-out) for sizing advice and
+[Observability](/self-hosting/observability/) for the renderer's metrics.
+
+## Next steps
+
+- Configure the renderer with the [configuration reference](/self-hosting/configuration/#renderer-service).
+- Isolate it as described in [Security hardening](/self-hosting/security/).
+- Learn which template constructs are allowed in the [template language](/guides/template-language/).

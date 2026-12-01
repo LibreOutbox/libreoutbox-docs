@@ -1,0 +1,101 @@
+---
+title: Architecture and scaling
+description: The parts of a LibreOutbox installation, how an email travels through them, and how to scale each part.
+icon: Network
+---
+
+A LibreOutbox installation has four parts. Only the database holds state, so you can restart, replace
+or scale everything else freely.
+
+| Part       | What it does                                                                                          | Image                                      |
+| ---------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Server     | The REST API, the MCP server, delivery, campaigns, sequences and scheduled jobs.                      | `ghcr.io/libreoutbox/libreoutbox`          |
+| Renderer   | Renders [templates](/concepts/templates/) in sandboxed, single-use processes, on an internal network. | `ghcr.io/libreoutbox/libreoutbox-renderer` |
+| Web UI     | The web application your team signs in to. It uses the API like any other client.                     | `ghcr.io/libreoutbox/libreoutbox-web`      |
+| PostgreSQL | Every workspace's data, the delivery queue, sequence state and the job schedule.                      | PostgreSQL 16 or newer                     |
+
+There is no message broker, cache or search cluster to run. Queues and schedules live in PostgreSQL,
+and server nodes coordinate through row locks.
+
+```mermaid
+flowchart LR
+  app[Your apps] --> proxy
+  web[Web UI] --> proxy
+  ai[AI agents] --> proxy
+  proxy[Reverse proxy<br/>TLS] --> server[LibreOutbox server nodes]
+  server --> db[(PostgreSQL)]
+  server --> renderer[Renderer<br/>internal network]
+  server --> provider[Providers<br/>SMTP, Brevo]
+  provider -. delivery feedback .-> proxy
+```
+
+## How an email travels
+
+1. Your app, a [sequence](/concepts/sequences/) or a [campaign](/concepts/marketing-emails/) asks for an email. The
+   server stores it with a queue entry in one transaction and answers right away. From then on, a
+   crash or restart can delay it but never lose it.
+2. A worker node claims a batch of due emails. Claims lock rows and skip rows other workers hold. Each
+   [provider](/concepts/providers/) has its own lane with its own send rate, and lanes take turns, so one
+   workspace's large campaign cannot starve the others.
+3. The worker checks consent and [suppressions](/concepts/suppressions/) again, has the renderer render the
+   whole batch, adds tracking and unsubscribe headers, and hands the batch to the provider.
+4. Temporary failures are retried with exponential backoff. While the renderer is unavailable, emails
+   wait without using up their attempts.
+5. The provider reports deliveries, bounces, complaints, opens and clicks to the provider's feedback
+   URL. These become message events, suppressions and [events](/concepts/events/).
+
+## Public and internal paths
+
+- **Public**: `/api/*` (the API, OAuth, unsubscribe and tracking links, provider feedback), `/mcp`
+  (the MCP server) and `/.well-known/*` (OAuth discovery for AI agents).
+- **Internal**: `/internal/*` (health, metrics, the OpenAPI document and Swagger UI). Keep it on your
+  internal network, or move it to its own port with `MANAGEMENT_SERVER_PORT`.
+
+The renderer has no public endpoints at all.
+
+## Scale out
+
+Every server node runs the same image; `LIBREOUTBOX_ROLES` decides what it does. One node has all
+three roles by default.
+
+| Role        | What the node does                                                                      | Scale on                                   |
+| ----------- | --------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `api`       | REST API, MCP server, OAuth, unsubscribe and tracking links, provider feedback.         | API traffic. Any node answers any request. |
+| `worker`    | Delivery queue, provider feedback, campaign dispatch, sequence steps and webhook calls. | Delivery queue depth.                      |
+| `scheduler` | Periodic jobs, such as scheduled sequences. Each run happens on one node only.          | Run two, for failover.                     |
+
+Give every node the same configuration apart from `LIBREOUTBOX_ROLES`. On an empty database, and for
+upgrades that change the sequence engine, start one node and wait until it is ready before starting
+the others.
+
+- **Workers**: scale on `libreoutbox.delivery.queue.depth` and `libreoutbox.delivery.queue.oldest.age`
+  (see [Observability](/self-hosting/observability/)). A stopping worker returns unsent batches to the
+  queue.
+- **Renderer**: rendering is CPU-bound. Set `LIBREOUTBOX_RENDERER_MAX_CONCURRENCY` to each replica's
+  CPU limit, allow about 256 MB of memory plus 256 MB per concurrent batch, run at least two replicas
+  and scale them on CPU. Point `LIBREOUTBOX_RENDERER_URL` at one service name; the server spreads calls
+  over every replica and skips failing ones.
+- **Database connections**: each node keeps its own pool (40 by default). The sum of all pools must
+  stay below PostgreSQL's `max_connections`; see [Database](/self-hosting/database/).
+- **Throughput**: each provider sends at most its `maxSendsPerSecond` across all workers, and each
+  campaign at most its `maxSendsPerMinute`. Each API node handles a limited number of requests at once;
+  the rest wait briefly, then get `503` with `Retry-After`.
+
+Probes: the server answers on `/internal/health/liveness` and `/internal/health/readiness` (port 8080),
+the renderer on `/health/live` and `/health/ready` (port 8090). The renderer is not part of the
+server's readiness, so the API keeps accepting email during a renderer outage.
+
+As an indication, not a guarantee: on one small shared machine, LibreOutbox sent about 800
+transactional and about 2,000 campaign emails per second to a fast SMTP relay. The database limits
+throughput first, so give it dedicated cores and fast storage, and measure your own workload.
+
+## Next steps
+
+<Cards>
+  <Card title="The renderer" href="/self-hosting/renderer/">
+    How templates are sandboxed.
+  </Card>
+  <Card title="Configuration reference" href="/self-hosting/configuration/">
+    Every setting, with its default.
+  </Card>
+</Cards>

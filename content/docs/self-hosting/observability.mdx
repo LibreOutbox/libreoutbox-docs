@@ -1,0 +1,117 @@
+---
+title: Observability
+description: Collect logs, traces and metrics from LibreOutbox and its renderer with OpenTelemetry, and monitor health and the delivery queue.
+icon: Gauge
+---
+
+LibreOutbox uses open standards for observability: JSON logs on standard output, the OpenTelemetry
+protocol (OTLP) and HTTP health endpoints. Any compatible collector or backend works, and you switch
+everything on with environment variables.
+
+## What you get
+
+- **Logs**: one JSON object per line in the Elastic Common Schema (ECS) format, each with the
+  `traceId` and `spanId` of the request that wrote it.
+- **Traces**: one for every API request and background operation, propagated to the renderer with
+  the W3C `traceparent` header. Incoming `traceparent` headers are honoured.
+- **Metrics**: request, database, delivery and renderer metrics.
+- **Trace ids in errors**: every API error response contains a `traceId` that leads straight to the
+  request's logs and trace.
+
+## Turn on structured logs and export
+
+1. Set `SPRING_PROFILES_ACTIVE=production` on every server node. Logs become ECS JSON.
+2. Set the OTLP/HTTP endpoint of your collector. Traces go to `/v1/traces`, metrics to `/v1/metrics`
+   and logs to `/v1/logs` below it:
+
+   ```sh
+   OTEL_EXPORTER_OTLP_ENDPOINT=https://otel-collector.example.com:4318
+   ```
+
+3. If the collector needs authentication, pass headers as comma-separated `key=value` pairs:
+
+   ```sh
+   OTEL_EXPORTER_OTLP_HEADERS=Authorization=Bearer YOUR_COLLECTOR_TOKEN
+   ```
+
+4. Optionally name the service and environment:
+
+   ```sh
+   OTEL_SERVICE_NAME=libreoutbox
+   OTEL_RESOURCE_ATTRIBUTES=deployment.environment=production
+   ```
+
+5. Restart the nodes and check that traces, metrics and logs arrive.
+
+Setting the endpoint switches on all three signals. To change details:
+
+| Variable                                  | Default                                 | Description                                                                                          |
+| ----------------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `MANAGEMENT_TRACING_SAMPLING_PROBABILITY` | `0.1`                                   | Share of requests whose spans are exported. `1.0` exports all. Every request gets a trace id anyway. |
+| `MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED`  | `false`, `true` when an endpoint is set | Switch metrics export on or off explicitly.                                                          |
+| `MANAGEMENT_OTLP_METRICS_EXPORT_STEP`     | `PT1M`                                  | Metrics push interval.                                                                               |
+
+Signal-specific Spring Boot settings, such as `MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT`,
+`MANAGEMENT_OPENTELEMETRY_LOGGING_EXPORT_OTLP_ENDPOINT` and `MANAGEMENT_OTLP_METRICS_EXPORT_URL`,
+send one signal somewhere else.
+
+### The renderer
+
+The renderer reads the standard OpenTelemetry variables too. It exports nothing unless
+`OTEL_EXPORTER_OTLP_ENDPOINT` or one of the signal-specific `OTEL_EXPORTER_OTLP_*_ENDPOINT` variables
+is set, and `OTEL_SDK_DISABLED=true` always switches it off. The renderer usually has no internet
+access, so point it at a collector on its internal network.
+
+## Metrics to watch
+
+Server nodes serve metrics at `/internal/metrics` and export them over OTLP.
+
+| Metric                                  | What it tells you                                                                                                                              |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `libreoutbox.delivery.queue.depth`      | Messages that are due and not yet claimed. Steady growth means you need more workers or a higher send rate.                                    |
+| `libreoutbox.delivery.queue.oldest.age` | Seconds the oldest of those messages has waited: your delivery delay.                                                                          |
+| `libreoutbox.renderer.calls`            | Renderer calls by `operation` (`validate`, `render`) and `outcome` (`success`, `unavailable`, `batch_failed`, `template_invalid`, `rejected`). |
+| `libreoutbox.renderer.batch.splits`     | Render batches split to isolate a recipient that hit a time or memory limit.                                                                   |
+| `http.server.requests`                  | API requests by path, method and status.                                                                                                       |
+| `http.client.requests`                  | Outbound HTTP calls, including the renderer.                                                                                                   |
+
+The two queue metrics come from worker nodes and are sampled at most every 15 seconds. Use them to
+[scale workers](/self-hosting/architecture/#scale-out). The renderer exports its own
+metrics over OTLP, such as `renderer.job.duration`, `renderer.job.rejected`,
+`renderer.job.timeouts`, `renderer.process.crashes` and `renderer.pool.processes`.
+
+## Health checks
+
+| Endpoint                     | Meaning                                                                                                     |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `/internal/health/liveness`  | The server process runs. Restart the container if this fails.                                               |
+| `/internal/health/readiness` | The node can take traffic (database reachable, start-up complete).                                          |
+| `/internal/health`           | Overall status, including a `renderer` component that is `UP` while at least one renderer replica is ready. |
+| Renderer `/health/live`      | The renderer process runs.                                                                                  |
+| Renderer `/health/ready`     | The renderer's process pool has started; `503` during start-up and shutdown.                                |
+
+The `renderer` component is not part of readiness on purpose: during a renderer outage the API keeps
+accepting messages, which are sent once the renderer is back. Health responses contain only the
+status. Keep `/internal` on your internal network.
+
+## What is never logged
+
+The server logs every HTTP request (method, path, query, status, duration and headers), but never a
+request or response body. Credentials in headers (`Authorization`, `Cookie`, `X-XSRF-TOKEN` and
+similar) and in query parameters are masked. Unsubscribe and tracking links, provider webhooks and
+`/internal` are not logged at all.
+
+LibreOutbox never logs secrets, API keys, session tokens, password hashes or email content. The only
+exception is the one-time first-run setup code (see [Production deployment](/self-hosting/production/)). To switch off
+HTTP request logging, set `LOGGING_LEVEL_ORG_ZALANDO_LOGBOOK_LOGBOOK=off`.
+
+## Next steps
+
+<Cards>
+  <Card title="Troubleshooting" href="/self-hosting/troubleshooting/">
+    Use trace ids and symptoms to find a cause.
+  </Card>
+  <Card title="Production and scaling" href="/self-hosting/production/">
+    Scale workers on queue depth.
+  </Card>
+</Cards>

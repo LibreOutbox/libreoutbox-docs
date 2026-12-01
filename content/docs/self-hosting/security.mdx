@@ -1,0 +1,154 @@
+---
+title: Security
+description: Harden a self-hosted installation, rotate the encryption key, prepare for post-quantum cryptography and verify the release images you run.
+icon: Shield
+---
+
+LibreOutbox starts with secure defaults. The hardening checklist covers what only you can decide:
+your network, your secrets, and whom you trust to configure providers and webhooks.
+
+## Secure defaults
+
+Keep these defaults unless you have a specific reason:
+
+- Self sign-up is off (`libreoutbox.identity.signup-enabled=false`). People join through invitations.
+- Session cookies are `HttpOnly`, `Secure` and scoped to `/api`, and every cookie-authenticated
+  change needs a CSRF token.
+- Passwords are hashed with Argon2id. API keys, session tokens and OAuth tokens are stored only as
+  hashes; provider and webhook secrets are encrypted.
+- Error responses never contain server internals, and logs never contain request bodies, secrets or
+  email content.
+- Templates run only in the sandboxed [renderer](/self-hosting/architecture/), never in the server.
+
+## Hardening checklist
+
+1. **Complete the first-run setup before you expose the installation**, or set a fixed
+   `LIBREOUTBOX_SETUP_CODE` that only you know.
+2. **Protect the encryption key ring.** Keep `LIBREOUTBOX_ENCRYPTION_KEYS` in a secret store, back it
+   up separately from the database, and [rotate it](#rotate-the-encryption-key) when needed.
+3. **Keep the installation private.** Run it inside your private network and reach the web UI over
+   your VPN. Publish only the few paths your recipients, providers or cloud AI connectors must
+   reach, as [production deployment](/self-hosting/production/#keep-it-private) explains. Keep
+   `/internal/*` on your internal network, or move it to its own port with `MANAGEMENT_SERVER_PORT`
+   and do not publish that port.
+4. **Terminate TLS** in front of the server and set `SERVER_FORWARDHEADERSSTRATEGY=native`. Keep
+   `libreoutbox.identity.secure-cookies=true`.
+5. **Restrict browser access.** List only your web UI's origin in
+   `LIBREOUTBOX_SECURITY_ALLOWEDORIGINS`. Set `LIBREOUTBOX_SECURITY_COOKIEDOMAIN` only when the
+   web UI and API are on different subdomains, and then to the narrowest shared parent domain.
+6. **Block private networks when you do not trust everyone who configures providers.** With
+   `LIBREOUTBOX_NETWORK_ALLOWPRIVATENETWORKS=false`, SMTP hosts and webhook URLs cannot reach private,
+   loopback or link-local addresses (such as your database or a cloud metadata endpoint), and
+   webhooks must use HTTPS. Use this for any installation shared by several organisations.
+7. **Isolate the renderer.** Run it on an internal network that only server nodes reach, without
+   internet access or a published port. On a shared network, set the same random
+   `LIBREOUTBOX_RENDERER_TOKEN` (32 to 512 characters) on the renderer and the server.
+8. **Harden containers.** Run every container with a read-only root file system (with a writable
+   `/tmp` for the server), as a non-root user, without Linux capabilities and with privilege
+   escalation disabled. The example Compose file does all of this.
+9. **Restrict MCP clients if you need to.** Leave `LIBREOUTBOX_MCP_ALLOWEDORIGINS` empty unless a
+   browser-based tool must call the MCP server. To accept only known AI assistants, list their hosts in
+   `LIBREOUTBOX_OAUTH_CLIENTMETADATADOCUMENTS_ALLOWEDHOSTS`. Set `LIBREOUTBOX_MCP_ENABLED=false` if you
+   do not use MCP.
+10. **Give people and keys the least access.** Assign the lowest [role](/concepts/users/roles-and-permissions/)
+    that works, give [API keys](/rest-api/) only the scopes they need, and set an expiry date.
+11. **[Verify the images](#verify-release-images) you run** and pin them by version or digest.
+12. **Watch the audit log.** Owners and administrators see changes to providers, webhook
+    endpoints, API keys, members and invitations, published templates and sequences, campaign
+    launches, deletions and MCP authorizations under **Settings → Audit log**.
+
+## Rotate the encryption key
+
+The key ring is a comma-separated list of `id:base64Key` entries. The first key encrypts new secrets;
+every key in the list decrypts. That lets you rotate without downtime:
+
+1. Generate a new key: `echo "k2:$(openssl rand -base64 32)"`.
+2. Put it first and keep the old one after it: `LIBREOUTBOX_ENCRYPTION_KEYS=k2:NEW_KEY,k1:OLD_KEY`.
+3. Restart every node. New and updated secrets are now encrypted with `k2`.
+4. Re-encrypt the remaining secrets by saving them again: re-enter a provider's credentials, or set
+   a webhook endpoint's signing secret again. There is no bulk re-encryption job.
+
+Every encrypted secret records the ID of its key. Remove `k1` only when this query returns no rows:
+
+```sql
+SELECT 'providers' AS source, id FROM libreoutbox.providers WHERE secret_key_id = 'k1'
+UNION ALL
+SELECT 'webhook_endpoints', id FROM libreoutbox.webhook_endpoints WHERE secret_key_id = 'k1';
+```
+
+<Callout type="warn">
+  If a node starts without a key that a secret needs, the secret cannot be decrypted: sends through
+  the affected provider fail and webhook calls cannot be signed.
+</Callout>
+
+## Post-quantum readiness
+
+NSA, CISA and NIST urge a migration to post-quantum cryptography: NIST deprecates RSA and elliptic-curve
+cryptography after 2030 and disallows it after 2035. The main risk today is "harvest now, decrypt
+later": traffic recorded now could be decrypted once a large quantum computer exists. Here is where an
+installation stands.
+
+**Already safe, nothing to configure:**
+
+- Stored secrets (provider credentials, webhook signing secrets) are encrypted with AES-256-GCM under
+  256-bit keys. Symmetric encryption with 256-bit keys stays secure against quantum computers, so a
+  stolen database backup cannot be decrypted later. Every ciphertext records its algorithm and key ID,
+  so a future algorithm can be introduced without a flag day.
+- Passwords use Argon2id. API keys, sessions, OAuth codes and tokens, invitations, setup codes and
+  email links are 256-bit random values stored only as SHA-256 hashes. MCP access tokens are opaque
+  random values too, not signed JWTs, so no signature can be forged with a quantum computer.
+- Webhook signatures use HMAC-SHA256 with secrets of at least 32 characters.
+- Outbound TLS from the server (SMTP, provider APIs, webhooks, PostgreSQL) uses the Java runtime,
+  which offers hybrid post-quantum key exchange (`X25519MLKEM768`) by default from Java 25.0.5. The
+  release images include it; the server logs at start-up whether it is offered.
+
+**What you configure:**
+
+1. **Enable hybrid key exchange on your reverse proxy.** Browsers, AI assistants and your apps reach
+   LibreOutbox through it, so it protects all inbound traffic. Recent versions offer `X25519MLKEM768`
+   by default when built with OpenSSL 3.5 or later (nginx), or with Go 1.24 or later (Caddy,
+   Traefik): keep the default curve settings. To set it explicitly in nginx:
+
+   ```nginx
+   ssl_protocols TLSv1.3 TLSv1.2;
+   ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;
+   ```
+
+   Check the result with `openssl s_client -connect api.example.com:443 -groups X25519MLKEM768`
+   (OpenSSL 3.5 or later): the handshake must succeed.
+
+2. **Use TLS with hybrid key exchange to PostgreSQL** when the database is on another host.
+   PostgreSQL 18 with OpenSSL 3.5 or later: `ssl_groups = 'X25519MLKEM768:X25519:prime256v1'` (the
+   default leaves it out).
+3. **Keep encryption keys at 32 random bytes** (`openssl rand -base64 32`). Shorter keys are refused
+   at start-up.
+4. **Run current images.** If you build your own, use Java 25.0.5 or later and do not remove
+   `X25519MLKEM768` from `jdk.tls.namedGroups`.
+
+**Roadmap:** release images are signed with Sigstore cosign, which uses elliptic-curve signatures
+today; LibreOutbox will move to post-quantum (ML-DSA) signatures when Sigstore supports them. TLS
+certificates are still classical everywhere on the web; switching to post-quantum certificates
+happens at your reverse proxy and certificate authority once they are available, without changes to
+LibreOutbox.
+
+## Verify release images
+
+Release images are signed with Sigstore cosign (keyless) and carry SLSA build provenance. Verify an
+image before you deploy it, replacing `VERSION` with the release you run:
+
+```sh
+cosign verify ghcr.io/libreoutbox/libreoutbox:VERSION \
+  --certificate-identity https://github.com/LibreOutbox/libreoutbox/.github/workflows/release.yml@refs/heads/main \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+## Next steps
+
+<Cards>
+  <Card title="Configuration" href="/self-hosting/configuration/">
+    Every security-related setting, with its default.
+  </Card>
+  <Card title="Observability" href="/self-hosting/observability/">
+    Notice problems before your users do.
+  </Card>
+</Cards>

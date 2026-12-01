@@ -1,0 +1,91 @@
+---
+title: Backups and upgrades
+description: Back up the LibreOutbox database and encryption keys, restore them, and upgrade the server and renderer safely.
+icon: HardDrive
+---
+
+LibreOutbox keeps all its state in the database and the encryption key ring. Server nodes, renderer
+replicas and the web UI hold no state: you recreate them from their images and your configuration.
+
+## What to back up
+
+Back up both, and store them separately:
+
+| What                          | Why                                                                                                   |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------- |
+| The whole PostgreSQL database | Workspaces, contacts, templates, messages, the delivery queue, sequence state and the job schedule.   |
+| The encryption key ring       | `LIBREOUTBOX_ENCRYPTION_KEYS`. Without it, provider credentials and webhook signing secrets are lost. |
+
+The `libreoutbox`, `flowable` and `quartz` schemas refer to each other. Always back up and restore
+them together, from the same point in time; a backup of only the `libreoutbox` schema leaves running
+sequences and schedules inconsistent.
+
+## Back up the database
+
+Use any PostgreSQL backup method that captures the whole database consistently: logical dumps,
+physical base backups with write-ahead log archiving, or snapshots. For example, a nightly dump:
+
+```sh
+pg_dump --format=custom --file="libreoutbox-$(date +%F).dump" \
+  "postgresql://libreoutbox:YOUR_DATABASE_PASSWORD@YOUR_DB_HOST:5432/libreoutbox"
+```
+
+Store backups encrypted and away from the database host. They contain personal data and, for 30
+days by default, the data needed to render sent emails. Test a restore regularly.
+
+## Restore
+
+1. Stop every server node, so nothing writes to the database.
+2. Restore the whole dump into an empty database:
+
+   ```sh
+   pg_restore --no-owner \
+     --dbname="postgresql://libreoutbox:YOUR_DATABASE_PASSWORD@YOUR_DB_HOST:5432/libreoutbox" \
+     libreoutbox-YYYY-MM-DD.dump
+   ```
+
+3. Make sure `LIBREOUTBOX_ENCRYPTION_KEYS` contains every key that was in use when the backup was
+   taken.
+4. Start one server node and wait until `/internal/health/readiness` answers `UP`, then start the
+   others.
+
+Messages queued at backup time are sent after the restore. Messages accepted after the backup are not
+in the restored database; your application may need to send them again.
+
+## Upgrade the server
+
+Database migrations run automatically when a node starts, so an upgrade is a new image and a restart.
+
+1. Read the changelog of every release between your version and the target.
+2. Take a backup of the database.
+3. Pull the new image, pinned by version: `ghcr.io/libreoutbox/libreoutbox:VERSION`.
+4. Stop all nodes, start one node with the new image and wait until it is ready, then start the
+   others.
+5. Check `/internal/health/readiness` on every node and send a test email.
+
+Shutdown is graceful: a stopping node returns unsubmitted delivery batches to the queue and waits for
+sends in flight. Email waits during the short gap instead of being lost.
+
+<Callout type="warn" title="Do not mix versions">
+  Nodes of two versions are not guaranteed to work side by side: a new node may migrate the database
+  in a way an old node does not expect. Treat every upgrade whose changelog mentions database
+  changes as a stop-and-start upgrade. When it lists none, replacing nodes one at a time is
+  possible, but test it in a staging environment first.
+</Callout>
+
+## Upgrade the renderer
+
+The renderer is stateless. Replace its replicas one at a time with the new image; meanwhile the
+server sends render calls to the other replicas. If every replica is down at once, emails wait in the
+queue, and saving or previewing templates answers `503` until a replica is back.
+
+## Next steps
+
+<Cards>
+  <Card title="Database" href="/self-hosting/database/">
+    Schemas, migrations and connection pools.
+  </Card>
+  <Card title="Security" href="/self-hosting/security/">
+    Rotate the encryption key.
+  </Card>
+</Cards>
