@@ -1,0 +1,172 @@
+---
+title: API overview
+description: Base URL, authentication, errors, pagination, idempotency and rate limits of the REST API.
+icon: Info
+---
+
+Every operation is listed in the sidebar by area, generated from the server's
+[OpenAPI document](/openapi.json). The conventions below apply to all of them.
+
+For AI tools, the whole reference is also available as
+[llms-full.txt](/api-reference/llms-full.txt), and every page has a Markdown copy. The
+[MCP server](/api-reference/mcp-server/) lets AI agents call the same operations as tools.
+
+## Base URL
+
+The API lives under `/api/v1` on the public URL of your server:
+
+| Environment  | Base URL                         |
+| ------------ | -------------------------------- |
+| Local server | `http://localhost:8080/api/v1`   |
+| Your server  | `https://api.example.com/api/v1` |
+
+Request and response bodies are JSON. Send `Content-Type: application/json` with every body. Field
+names are `camelCase`, IDs are UUID strings, and timestamps are ISO 8601 in UTC
+(`2026-11-28T10:15:30Z`). A field that the reference marks as nullable can be `null` or absent:
+handle both.
+
+## Authentication
+
+Send an [API key](/rest-api/) as a bearer token:
+
+```sh
+curl http://localhost:8080/api/v1/contacts \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+API keys start with `lo_` and belong to one workspace, so you never send a workspace ID with them.
+A key can only do what its scopes allow.
+
+The web UI uses a session cookie instead, with an `X-Workspace-Id` header and a CSRF token. Use API
+keys for everything you build. The [MCP server](/api-reference/mcp-server/) accepts only its own
+OAuth tokens, and the REST API does not accept those.
+
+A missing, invalid, expired or revoked key gets `401 UNAUTHENTICATED`. A key without the required
+scope gets `403 FORBIDDEN`. A request that sends cookies but neither a key nor a CSRF token gets
+`403 CSRF_TOKEN_INVALID`: it is treated as a browser session.
+
+## Scopes and roles
+
+Every operation needs one permission. Members get permissions from their
+[role](/concepts/users/roles-and-permissions/); API keys and MCP connections get a subset as scopes, never more
+than the person who created them holds.
+
+| Permission                                                                                                                                                                | Owner | Admin | Editor | Viewer |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---: | :---: | :----: | :----: |
+| `workspace:read`, `contacts:read`, `templates:read`, `sequences:read`, `audiences:read`, `campaigns:read`, `messages:read`, `events:read`, `providers:read`, `stats:read` |  yes  |  yes  |  yes   |  yes   |
+| `contacts:write`, `templates:write`, `sequences:write`, `audiences:write`, `campaigns:write`, `messages:send`, `events:write`                                             |  yes  |  yes  |  yes   |   no   |
+| `templates:publish`, `sequences:publish`, `campaigns:launch`                                                                                                              |  yes  |  yes  |  yes   |   no   |
+| `providers:manage`, `webhooks:manage`, `audit:read`                                                                                                                       |  yes  |  yes  |   no   |   no   |
+| `api-keys:manage`, `members:manage`                                                                                                                                       |  yes  |  yes  |   no   |   no   |
+| `workspace:manage`, `workspace:delete`                                                                                                                                    |  yes  |  no   |   no   |   no   |
+
+`members:manage`, `api-keys:manage`, `workspace:manage` and `workspace:delete` are for people only:
+an API key or an MCP connection never gets them.
+
+## Errors
+
+Every error has the same shape:
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_FAILED",
+    "message": "The request is invalid.",
+    "fields": [
+      { "field": "email", "code": "EMAIL", "message": "must be a well-formed email address" }
+    ]
+  },
+  "timestamp": "2026-11-28T10:15:30Z",
+  "path": "/api/v1/contacts",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736"
+}
+```
+
+Branch on `error.code`, never on `message`. `fields` lists one entry per invalid field; template
+errors also carry `line`, `column` and, inside a partial, `partial`. Quote the `traceId` when you
+report a problem: it identifies the request in the server's logs.
+
+| Code                      | Status | Meaning                                                                 |
+| ------------------------- | ------ | ----------------------------------------------------------------------- |
+| `VALIDATION_FAILED`       | 400    | The request failed validation; see `fields`.                            |
+| `BAD_REQUEST`             | 400    | The request is malformed, for example unreadable JSON.                  |
+| `WORKSPACE_REQUIRED`      | 400    | A web UI session called a workspace operation without `X-Workspace-Id`. |
+| `UNAUTHENTICATED`         | 401    | The credential is missing, invalid, expired or revoked.                 |
+| `USAGE_LIMIT_REACHED`     | 402    | The workspace's allowance is used up.                                   |
+| `FORBIDDEN`               | 403    | The role or scopes lack the permission.                                 |
+| `CSRF_TOKEN_INVALID`      | 403    | A web UI session sent an unsafe request without a valid CSRF token.     |
+| `NOT_FOUND`               | 404    | The path or resource does not exist, or belongs to another workspace.   |
+| `METHOD_NOT_ALLOWED`      | 405    | The path exists, but not for this method.                               |
+| `NOT_ACCEPTABLE`          | 406    | The `Accept` header excludes JSON.                                      |
+| `CONFLICT`                | 409    | A duplicate, or a resource that someone changed at the same time.       |
+| `SETUP_REQUIRED`          | 409    | The installation has not been set up yet.                               |
+| `SETUP_COMPLETED`         | 410    | The first-run setup is already complete.                                |
+| `MESSAGE_CONTENT_EXPIRED` | 410    | A sent email's content is no longer kept for its preview.               |
+| `PRECONDITION_FAILED`     | 412    | A precondition is not met, such as a changed campaign recipient count.  |
+| `PAYLOAD_TOO_LARGE`       | 413    | The request body is too large.                                          |
+| `UNSUPPORTED_MEDIA_TYPE`  | 415    | Send `Content-Type: application/json`.                                  |
+| `RATE_LIMITED`            | 429    | Too many requests; try again later.                                     |
+| `INTERNAL_ERROR`          | 500    | An unexpected error; the details are only in the server logs.           |
+| `SERVICE_UNAVAILABLE`     | 503    | Temporarily unavailable; try again after `Retry-After`.                 |
+
+## Pagination
+
+Every list returns the items of one page and a `page` object:
+
+```json
+{
+  "items": [],
+  "page": { "number": 0, "size": 20, "totalElements": 42, "hasNext": true, "nextCursor": null }
+}
+```
+
+Use `hasNext` to decide whether to continue. Lists are paged in one of two ways:
+
+| Kind   | Lists                                                                                          | Parameters                                       | Next page                           |
+| ------ | ---------------------------------------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------- |
+| Offset | Contacts, audiences, templates, campaigns, sequences, suppressions, API keys and most others   | `page` (from `0`), `size` (default `20`), `sort` | Request `page + 1`.                 |
+| Cursor | Messages, events, contact activity, campaign recipients, audience contacts, runs, audit events | `cursor`, `size` (default `20`)                  | Pass `page.nextCursor` as `cursor`. |
+
+- `size` is capped at `100` by default.
+- `sort` takes `property,asc` or `property,desc`, and each list allows only a few properties, such as
+  `createdAt` and `email` on contacts. Lists are newest first by default.
+- Large lists are not counted: `totalElements` is `null` on contacts, suppressions and every
+  cursor-paged list.
+- A cursor is opaque. Never build or change one.
+
+Lists that support search take a `q` parameter. It matches an exact ID or the start of a value, such
+as the start of an email address or a key, never a word in the middle. `GET /api/v1/search?q=...`
+searches contacts, messages, events and resources at once, like the web UI's quick search.
+
+## Idempotency
+
+Two operations let you retry safely after a network failure:
+
+- **Sending an email** (`POST /api/v1/messages`) accepts an `idempotencyKey`. Repeating the request
+  with the same key returns the original message instead of sending again. Reusing the key with a
+  different request gets `409 CONFLICT`.
+- **Reporting an event** (`POST /api/v1/events`) accepts an `eventId`. An event with an ID the
+  workspace already has is stored once, and the response says `"duplicate": true`.
+
+Derive the key from something stable in your system, such as `order-17-confirmation`. Retry `429`,
+`503` and network errors with backoff; do not retry other `4xx` errors without changing the request.
+
+## Rate limits
+
+There is no fixed request quota per key. Each server node handles a limited number of API requests at
+once and queues the rest. A request that waits too long gets `503 SERVICE_UNAVAILABLE` with a
+`Retry-After` header: wait that long and try again. Sign-in, the OAuth endpoints, the MCP server and
+provider feedback have their own limits and answer `429 RATE_LIMITED`.
+
+Accepting an email is fast. How quickly it goes out depends on the provider's send rate and, for
+campaigns, the campaign's pacing. Operators can tune these limits in the
+[configuration](/self-hosting/configuration/).
+
+## Public and internal endpoints
+
+A few endpoints need no credential, because the link itself carries an unguessable token: the
+unsubscribe page (`/api/u/{token}`), open and click tracking (`/api/t/...`) and provider feedback
+webhooks (`/api/v1/provider-feedback/{token}`).
+
+Operational endpoints such as health checks, metrics and the OpenAPI document live under `/internal`
+and must stay on your internal network.
