@@ -1,0 +1,93 @@
+---
+title: Build an onboarding sequence
+description: Welcome new users with a sequence, and nudge those who have not upgraded two days later.
+icon: Workflow
+---
+
+The [sequence](/concepts/sequences/) starts when your app records a `user.signed_up` event, so it runs for
+every new user without any scheduling.
+
+## What you need
+
+- Two published [templates](/concepts/templates/) with the keys `welcome` and `upgrade-nudge`.
+- An [API key](/rest-api/) with the `events:write` scope, so your app can report sign-ups.
+
+## Steps
+
+<Steps>
+<Step>
+
+### Create the sequence
+
+Open **Sequences** and choose **New sequence**. Name it `Onboarding`, set **Starts** to _When an
+event is tracked_ and enter the event name `user.signed_up`.
+
+</Step>
+<Step>
+
+### Add the steps
+
+In the builder, use **Add step** to build this sequence:
+
+1. **Send email** with the template `welcome`.
+2. **Delay** of two days.
+3. **Condition**: the contact attribute `plan` equals `pro`. Leave the _yes_ branch empty to end the
+   run.
+4. On the _no_ branch, **Send email** with the template `upgrade-nudge`.
+
+Choose **Validate** to check the sequence. It lists anything missing, such as a template that is not
+published yet.
+
+</Step>
+<Step>
+
+### Publish
+
+Choose **Publish**. The sequence is now active: every `user.signed_up` event starts a sequence run
+for that contact. By default, each contact goes through it only once.
+
+</Step>
+<Step>
+
+### Record the event from your app
+
+Send the event when a user signs up. An event for an unknown address creates the contact:
+
+```sh
+curl -X POST http://localhost:8080/api/v1/events \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "user.signed_up",
+    "eventId": "signup-user-42",
+    "contact": { "email": "ada@example.com" }
+  }'
+```
+
+The `eventId` makes retries safe: the same ID never starts a second run.
+
+</Step>
+</Steps>
+
+## Check the result
+
+The welcome email arrives within seconds. Open the sequence and choose **Runs**: the run for
+`ada@example.com` waits in the delay step and shows when it continues. Open the run to see every step
+it took.
+
+To change the sequence later, edit it and publish again. Runs that already started keep the version
+they began with.
+
+## Next steps
+
+<Cards>
+  <Card title="Sequences" href="/concepts/sequences/">
+    Triggers, steps and runs.
+  </Card>
+  <Card title="Events" href="/concepts/events/">
+    Record what happens in your product.
+  </Card>
+  <Card title="Receive webhooks" href="/guides/receive-webhooks/">
+    Call your own systems from a sequence.
+  </Card>
+</Cards>

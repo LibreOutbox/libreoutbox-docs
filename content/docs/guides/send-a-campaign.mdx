@@ -1,0 +1,92 @@
+---
+title: Send a campaign
+description: Write a marketing template, pick an audience, send yourself a test and launch your first campaign.
+icon: Megaphone
+---
+
+Everything happens in the web UI, and no code is needed. See [marketing emails](/concepts/marketing-emails/)
+for how campaigns work.
+
+## What you need
+
+- A workspace with a working [provider](/concepts/providers/), as set up in the [quickstart](/quickstart/).
+- A few [contacts](/concepts/contacts/) with addresses you control, with **Subscribed to marketing email**
+  switched on. Give at least one of them the attribute `plan` with the value `pro`.
+
+## Steps
+
+<Steps>
+<Step>
+
+### Write a marketing template
+
+1. Open **Templates**, choose **New template**, name it `November news` and pick **Marketing**.
+2. Write your content. Marketing email must contain the unsubscribe link, which the starter template
+   already has:
+
+   ```handlebars
+   <p>Hi {{default contact.attributes.firstName "friend"}}, here is what we shipped this month.</p>
+   <p><a href="{{unsubscribeUrl}}">Unsubscribe</a></p>
+   ```
+
+3. Check the preview and choose **Publish**. Campaigns only send published templates.
+
+</Step>
+<Step>
+
+### Choose who receives it
+
+1. Open **Audiences** and choose **New audience**.
+2. Name it `Pro customers`, choose **Add condition** and set: attribute `plan` equals `pro`.
+3. Check the estimate of matching contacts, then choose **Create audience**.
+
+</Step>
+<Step>
+
+### Create the campaign
+
+1. Open **Campaigns** and choose **New campaign**.
+2. Enter the name `November newsletter`, then pick the template and the audience.
+3. Keep the pacing and guardrails at their defaults. Pacing spreads sending over time, and
+   guardrails pause the campaign if too many emails bounce or are marked as spam.
+4. Choose **Save draft**.
+
+</Step>
+<Step>
+
+### Send a test
+
+Choose **Send test** and enter your own address. Check the email in your inbox, including the
+unsubscribe link. Test sends never count in the report.
+
+</Step>
+<Step>
+
+### Launch
+
+Choose **Launch**, then **Send now** or **Schedule for later**. Type the number of recipients to
+confirm. If the audience changed since you opened the dialog, LibreOutbox shows the new number and
+asks again, so you never send to the wrong people.
+
+</Step>
+</Steps>
+
+## Check the result
+
+Open the campaign and choose **Report**. It shows how many emails were sent, delivered, opened and
+clicked, and how many bounced, were marked as spam or led to an unsubscribe. **Recipients** lists
+everyone the campaign reached.
+
+## Next steps
+
+<Cards>
+  <Card title="Marketing emails" href="/concepts/marketing-emails/">
+    Pacing, guardrails, pausing and reports.
+  </Card>
+  <Card title="Suppressions" href="/concepts/suppressions/">
+    How unsubscribes and bounces protect your reputation.
+  </Card>
+  <Card title="Build an onboarding sequence" href="/guides/onboarding-sequence/">
+    Send follow-ups automatically.
+  </Card>
+</Cards>

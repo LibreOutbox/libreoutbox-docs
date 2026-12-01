@@ -1,0 +1,97 @@
+---
+title: Connect an AI assistant
+description: Connect Claude, ChatGPT or another MCP client to your workspace, and disconnect it later.
+icon: Bot
+---
+
+The assistant connects through LibreOutbox's [MCP server](/mcp/). You choose its workspaces and its
+permissions, and it never gets more than your own role allows.
+
+## What you need
+
+- An account in the workspaces the assistant should use.
+- Your MCP server URL. The web UI shows it under **Settings → MCP connections**, in **Connect an
+  AI assistant**, for example
+  `https://api.example.com/mcp`.
+- An assistant on your own computer, such as Claude Code, VS Code or Cursor, works over your VPN.
+  Cloud connectors in Claude and ChatGPT connect from the provider's servers, so your administrator
+  must [allow them in](/self-hosting/production/#ai-assistants).
+
+## Steps
+
+<Steps>
+<Step>
+
+### Add the server to your assistant
+
+<Tabs items={["Claude", "Claude Code", "ChatGPT", "Others"]}>
+  <Tab value="Claude">
+    Open **Settings → Connectors**, choose **Add custom connector**, enter `LibreOutbox` and your MCP
+    server URL, and choose **Connect**.
+  </Tab>
+  <Tab value="Claude Code">
+    Add the server, then run `/mcp`, select `libreoutbox` and choose **Authenticate**:
+
+    ```sh
+    claude mcp add --transport http libreoutbox https://api.example.com/mcp
+    ```
+
+  </Tab>
+  <Tab value="ChatGPT">
+    Open **Settings → Apps & Connectors**, choose **Create**, paste your MCP server URL, select
+    **OAuth** and save. You may need to enable developer mode first.
+  </Tab>
+  <Tab value="Others">
+    Add a remote MCP server with your MCP server URL and the streamable HTTP transport, then start
+    the sign-in. Do not configure an API key: the MCP server only accepts its own sign-in.
+  </Tab>
+</Tabs>
+
+Your assistant opens the LibreOutbox consent page in your browser.
+
+</Step>
+<Step>
+
+### Approve the connection
+
+1. Sign in to the web UI if you are asked to.
+2. Check the app name and where it returns to after you decide.
+3. Choose one or more workspaces. The assistant can use only these.
+4. Untick any permissions the assistant does not need.
+5. Choose **Allow access**, or **Deny** to refuse.
+
+</Step>
+<Step>
+
+### Try it
+
+Ask your assistant: "Which LibreOutbox workspaces can you use, and what can you do there?" It lists
+the workspaces you chose, with the permissions you granted in each.
+
+</Step>
+</Steps>
+
+<Callout type="warn" title="Sending and launching">
+  Launching a campaign takes two steps: the assistant first gets a summary to show you, and launches
+  only in a second call. Most assistants also ask you before they send email or delete data.
+</Callout>
+
+## Change or disconnect an assistant
+
+Open **Settings → MCP connections** and find the app under **Your connections**. Change its
+workspaces there, or choose **Disconnect** to end its access immediately. Owners and admins can also
+remove their workspace from any member's apps.
+
+## Next steps
+
+<Cards>
+  <Card title="MCP server" href="/mcp/">
+    What an assistant can do and how it stays safe.
+  </Card>
+  <Card title="MCP server reference" href="/api-reference/mcp-server/">
+    Endpoint, sign-in flow, tools and scopes.
+  </Card>
+  <Card title="REST API" href="/rest-api/">
+    Automate without an assistant.
+  </Card>
+</Cards>

@@ -1,0 +1,88 @@
+---
+title: Set up a provider
+description: Add a provider to your workspace, connect its delivery feedback, send a test and make it the default.
+icon: Plug
+---
+
+The steps are the same for every [provider type](/concepts/providers/#provider-types); only the settings
+differ. Each provider type's page lists them, with its own tips.
+
+## What you need
+
+- The Admin or Owner role in the workspace.
+- An account at an email service that LibreOutbox supports, and its credentials.
+- A sender address the service lets you send from. Before you send real email, set up SPF, DKIM and
+  DMARC for its domain as your service describes: the service signs your email, LibreOutbox does not.
+
+## Steps
+
+<Steps>
+<Step>
+
+### Add the provider
+
+Open **Providers**, choose **New provider** and pick the provider type. Fill in:
+
+| Field                  | Value                                                                                                                                               |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name                   | A name for your team, such as `Brevo production`.                                                                                                   |
+| From email             | The sender address of every email sent through this provider.                                                                                       |
+| From name, Reply-to    | Optional. The sender's display name, and the address replies go to.                                                                                 |
+| Rate limit             | Optional. The emails per second your account allows. Empty uses the server default.                                                                 |
+| Provider type settings | The credentials and options of the type, such as [SMTP server](/concepts/providers/smtp/#settings) or [Brevo](/concepts/providers/brevo/#settings). |
+
+Choose **Create provider**. Emails above the rate limit wait their turn instead of being rejected.
+
+</Step>
+<Step>
+
+### Connect delivery feedback
+
+If the provider type reports deliveries and bounces, LibreOutbox shows a feedback URL right after
+you create the provider. It is shown only once: copy it and register it with your email service, as
+the provider type's page describes. Without it, LibreOutbox never learns about later bounces and
+complaints.
+
+</Step>
+<Step>
+
+### Send a test
+
+Choose **Send test** on the provider and enter your own address. If the test fails, its error code
+says what is wrong, such as the host, the credentials or the sender address.
+
+</Step>
+<Step>
+
+### Make it the default
+
+The first provider of a workspace is its default. To send through another one, choose **Make
+default** on it. From then on, sequences use it, and so do campaigns and API requests that name no
+provider.
+
+</Step>
+</Steps>
+
+## Check the result
+
+The test email arrives in your inbox, and the provider shows **Test passed**. Send a real email and
+open it under **Messages**: with delivery feedback, a delivered event appears within minutes.
+
+<Callout>
+  The [providers API](/api-reference/providers/) does the same from code. `GET
+  /api/v1/providers/types` lists the provider types your server offers, with their settings.
+</Callout>
+
+## Next steps
+
+<Cards>
+  <Card title="Providers" href="/concepts/providers/">
+    Provider types, the default provider and feedback.
+  </Card>
+  <Card title="Send your first transactional email" href="/guides/send-transactional-email/">
+    Put the provider to work.
+  </Card>
+  <Card title="Tracking" href="/monitoring/tracking/">
+    What happens with bounces and complaints.
+  </Card>
+</Cards>

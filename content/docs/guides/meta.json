@@ -1,0 +1,24 @@
+{
+  "title": "Guides",
+  "description": "Step-by-step how-tos",
+  "icon": "GraduationCap",
+  "root": true,
+  "pages": [
+    "index",
+    "---Send email---",
+    "set-up-a-provider",
+    "send-transactional-email",
+    "send-a-campaign",
+    "---Templates---",
+    "template-language",
+    "personalise-emails",
+    "---Contacts and automation---",
+    "import-contacts",
+    "onboarding-sequence",
+    "receive-webhooks",
+    "---AI---",
+    "connect-ai-assistant",
+    "---Contribute---",
+    "integrate-a-new-provider"
+  ]
+}

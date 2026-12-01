@@ -1,0 +1,210 @@
+---
+title: Integrate a new provider
+description: Add support for another email service to LibreOutbox, test it against the provider contract and open a pull request.
+icon: PlugZap
+---
+
+A provider type is a small Java module in the server repository that implements the provider SPI,
+`libreoutbox-provider-api`. The core does the heavy lifting: queueing, rendering, consent checks,
+retries, encrypted secrets and webhook endpoints. Your module describes the service, sends emails
+and, optionally, reads its webhooks.
+
+## What you need
+
+- A clone of the `libreoutbox` repository. Its README explains how to run it locally.
+- An account at the email service, and its API documentation.
+- An issue or discussion where the maintainers agreed to the new provider type.
+
+Use the existing modules as examples: `libreoutbox-provider-console` is the smallest,
+`libreoutbox-provider-brevo` calls an HTTP API and reads webhooks, and `libreoutbox-provider-smtp`
+connects to hosts that users choose.
+
+## Ground rules
+
+- **One bean serves every workspace**, so keep no per-workspace state and stay thread-safe.
+- **Every network call has a timeout.** A hanging call blocks a delivery worker.
+- **Never log** email content, addresses beyond their domain, the service's replies or secrets.
+- **Depend only on the SPI**, never on the core or another provider.
+
+## Steps
+
+<Steps>
+<Step>
+
+### Create the module
+
+Add `libreoutbox-provider-acme` to `settings.gradle`, `libreoutbox-bom` and the dependencies of
+`libreoutbox-server`. The conventions plugin brings in the SPI, auto-configuration, the test kit and
+the architecture tests:
+
+```groovy title="libreoutbox-provider-acme/build.gradle"
+plugins {
+    id 'libreoutbox.provider-conventions'
+}
+
+description = 'LibreOutbox Acme provider: sends through the Acme HTTP API.'
+```
+
+</Step>
+<Step>
+
+### Describe the provider
+
+Implement `EmailProvider` in `com.libreoutbox.provider.acme`. Its `descriptor()` tells the core and
+the web UI what the type is and which settings it needs:
+
+```java
+private static final ProviderDescriptor DESCRIPTOR =
+        new ProviderDescriptor(
+                "ACME",
+                "Acme",
+                List.of(
+                        SettingField.builder("apiKey", "API key", SettingType.STRING)
+                                .required()
+                                .secret()
+                                .description("An Acme API key with permission to send.")
+                                .build(),
+                        SettingField.builder("webhookToken", "Webhook token", SettingType.STRING)
+                                .secret()
+                                .build()),
+                100, // maxBatchSize
+                true, // deliveryFeedback
+                false, // engagementFeedback
+                false); // developmentOnly
+```
+
+| Field                | Meaning                                                                                                    |
+| -------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `type`               | The key, such as `ACME`: an upper-case letter and up to 19 more letters, digits or `_`. Never change it.   |
+| `displayName`        | The name the web UI shows.                                                                                 |
+| `settings`           | `SettingField`s of type `STRING`, `HOSTNAME`, `INTEGER`, `BOOLEAN` or `ENUM`. Mark credentials `secret()`. |
+| `maxBatchSize`       | The largest batch `send` receives, from 1 to 10,000.                                                       |
+| `deliveryFeedback`   | The service reports deliveries later. When `false`, every accepted email counts as delivered.              |
+| `engagementFeedback` | The service tracks opens and clicks and reports them, so a provider can choose it as its tracking source.  |
+| `developmentOnly`    | The type exists for local development only.                                                                |
+
+Secrets are stored encrypted and never returned by the API. Check a `HOSTNAME` setting with the
+`OutboundDestinations` bean right before every connection, as the SMTP module does.
+
+</Step>
+<Step>
+
+### Send batches
+
+`send(connection, emails)` returns one `SendResult` per email, in order: `accepted(id)` with the ID
+the service uses in its webhooks, or `failed(...)`. Never throw; when the whole batch fails, return
+the same failure for every email.
+
+Pass on each email's `headers()`, such as `List-Unsubscribe`, and its `reference()` if the service
+echoes custom values in webhooks. Brevo sends it as a custom header and as an idempotency key:
+
+```java
+headers.put(CUSTOM_HEADER, REFERENCE_KEY + ":" + email.reference());
+headers.put(IDEMPOTENCY_HEADER, email.reference());
+```
+
+Map every error to a `SendFailure` with a stable code, such as `ACME_RATE_LIMITED`, a message without
+addresses or the service's reply, and a kind:
+
+| Kind                 | What the core does                                          |
+| -------------------- | ----------------------------------------------------------- |
+| `TEMPORARY`          | Retries later. Set `retryAfter` when the service says when. |
+| `PERMANENT`          | Fails the email, such as for rejected credentials.          |
+| `RECIPIENT_REJECTED` | Treats it as a hard bounce and suppresses the address.      |
+
+</Step>
+<Step>
+
+### Read webhooks
+
+Skip this step if the service has no webhooks. Otherwise return a `FeedbackHandler` from
+`feedback()`. The core gives each provider a secret feedback URL and limits body size and rate; your
+handler checks the service's own proof:
+
+```java
+String token = connection.secret(BrevoEmailProvider.WEBHOOK_TOKEN);
+
+if (token != null && !FeedbackAuthenticity.hasToken(request, token)) {
+    throw new FeedbackRejectedException(Reason.UNAUTHENTICATED);
+}
+```
+
+It then returns a `FeedbackEvent`, such as `DELIVERED` or `BOUNCED`, for each event that has a
+meaning, with a stable ID (`FeedbackAuthenticity.eventId(...)` when the service has none). It never
+stores anything, calls the network or logs the body.
+
+</Step>
+<Step>
+
+### Register it
+
+The core never scans provider packages, so add an auto-configuration and list it in
+`META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`:
+
+```java
+@AutoConfiguration
+@EnableConfigurationProperties(AcmeProviderProperties.class)
+public class AcmeProviderAutoConfiguration {
+
+    @Bean
+    @ConditionalOnMissingBean
+    AcmeEmailProvider libreOutboxAcmeEmailProvider(AcmeProviderProperties properties) {
+        return new AcmeEmailProvider(properties);
+    }
+}
+```
+
+Put tuning, such as timeouts, in `libreoutbox.providers.acme.*` properties.
+
+</Step>
+<Step>
+
+### Test against the contract
+
+Extend `EmailProviderContractTest` from `libreoutbox-provider-test-kit` against a stub of the service
+(Brevo's tests use WireMock), and implement its fixture methods. The kit checks ordered results,
+retryable failures that leak no data, and stable, authenticated webhook parsing. Add unit tests for
+error mapping and webhooks, copy the console module's architecture test, and run
+`./gradlew spotlessApply check`.
+
+</Step>
+<Step>
+
+### Show it in the web UI
+
+The web UI builds the provider form from your settings. In `libreoutbox-web`, add a logo to
+`PROVIDER_METADATA` in `src/features/providers/components/provider-metadata.ts`, and, for webhooks,
+set-up steps in `src/features/providers/lib/feedback-instructions.ts`.
+
+</Step>
+<Step>
+
+### Document it and open pull requests
+
+In `libreoutbox-docs`, add a page next to [Brevo](/concepts/providers/brevo/) as its `AGENTS.md`
+describes under "Provider type pages", and add your properties to the
+[configuration reference](/self-hosting/configuration/#providers). Then open a pull request in each
+repository, with tests and a title such as `feat(providers): add the Acme provider type`.
+
+</Step>
+</Steps>
+
+## Check the result
+
+Run the server with your module, open **Providers** and choose **New provider**. Acme appears with a
+form built from your settings. Create a provider, choose **Send test**, and if the service has
+webhooks, check that a delivered event appears under **Messages**.
+
+## Next steps
+
+<Cards>
+  <Card title="Providers" href="/concepts/providers/">
+    How workspaces use provider types.
+  </Card>
+  <Card title="Brevo" href="/concepts/providers/brevo/">
+    A provider type page to model yours on.
+  </Card>
+  <Card title="Community and support" href="/community/">
+    Ask questions before and while you build.
+  </Card>
+</Cards>
