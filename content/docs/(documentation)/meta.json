@@ -1,0 +1,16 @@
+{
+  "title": "Documentation",
+  "description": "How LibreOutbox works",
+  "icon": "BookOpen",
+  "root": true,
+  "pages": [
+    "introduction",
+    "quickstart",
+    "concepts",
+    "monitoring",
+    "web-ui",
+    "rest-api",
+    "mcp",
+    "community"
+  ]
+}

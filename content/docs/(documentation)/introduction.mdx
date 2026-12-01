@@ -1,0 +1,106 @@
+---
+title: Introduction
+description: A powerful, fully-featured, free and open-source email delivery platform that you can self-host.
+icon: Compass
+---
+
+LibreOutbox gives you everything a modern email delivery platform offers: contacts, templates and a
+templating engine, transactional emails, marketing campaigns, event-driven email sequences and much
+more. It is designed to be free, open source, reliable, extensible and provider-agnostic, so you fully
+own your email delivery infrastructure.
+
+## Why LibreOutbox
+
+There are hundreds of email services and open-source projects that, on paper, offer much the same.
+So why would you need another one? Because LibreOutbox solves two problems the others leave with you:
+vendor lock-in, and all the email code you end up writing yourself.
+
+### Change vendors without starting over
+
+When you build on an email vendor's own features, everything you create lives with that vendor:
+your contacts, templates, campaigns and sequences. Moving to another vendor means a migration, and it
+is never one-to-one, because features and behaviour differ. If the vendor suspends your account, you
+are suddenly rewriting code and moving data under pressure. If it raises its prices, you pay.
+
+LibreOutbox is a provider-agnostic layer between your app and the vendor. Your data and your email
+logic stay in LibreOutbox, and the vendor only delivers. To switch, add another
+[provider](/concepts/providers/) and make it the default. Your code does not change.
+
+### Keep email logic out of your app
+
+If your email service has no sequences, you build them in your own codebase. With AI writing much of
+the code, that sounds easy, until you meet the edge cases: scheduling, provider errors, retries, rate
+limits, delivery feedback, template management, unsubscribes, and a redeploy for every small change.
+Before long, your app holds more email logic than business logic.
+
+LibreOutbox takes care of all of it. Your app sends an email or records an event with one API call;
+your team edits templates, campaigns and sequences in the [web UI](/web-ui/), without a deploy.
+
+## Features
+
+<Cards>
+  <Card icon={<Users />} title="Users" href="/concepts/users/">
+    Invite your team and give each person the right role.
+  </Card>
+  <Card icon={<Building />} title="Workspaces" href="/concepts/workspaces/">
+    Keep each product's data apart.
+  </Card>
+  <Card icon={<Plug />} title="Providers" href="/concepts/providers/">
+    Deliver through the email service you choose, and switch any time.
+  </Card>
+  <Card icon={<Contact />} title="Contacts" href="/concepts/contacts/">
+    The people you email, with your own attributes.
+  </Card>
+  <Card icon={<UsersRound />} title="Audiences" href="/concepts/audiences/">
+    Rules that select contacts and stay up to date.
+  </Card>
+  <Card icon={<LayoutTemplate />} title="Templates" href="/concepts/templates/">
+    Layouts, partials and a live preview.
+  </Card>
+  <Card icon={<Send />} title="Transactional emails" href="/concepts/transactional-emails/">
+    Receipts, sign-in links and alerts with one API call.
+  </Card>
+  <Card icon={<Megaphone />} title="Marketing emails" href="/concepts/marketing-emails/">
+    Campaigns to an audience, paced and guarded.
+  </Card>
+  <Card icon={<Workflow />} title="Sequences" href="/concepts/sequences/">
+    Automations triggered by events in your app.
+  </Card>
+  <Card icon={<MousePointerClick />} title="Tracking" href="/monitoring/tracking/">
+    Deliveries, bounces, complaints, opens and clicks.
+  </Card>
+  <Card icon={<LayoutDashboard />} title="Web UI" href="/web-ui/">
+    Manage everything from your browser.
+  </Card>
+  <Card icon={<Bot />} title="MCP server" href="/mcp/">
+    Let your AI agent operate LibreOutbox.
+  </Card>
+  <Card icon={<Braces />} title="REST API" href="/rest-api/">
+    Everything the web UI does, from your code.
+  </Card>
+</Cards>
+
+## Get started
+
+<Cards>
+  <Card icon={<Rocket />} title="Quickstart" href="/quickstart/">
+    Your first email in ten minutes.
+  </Card>
+  <Card icon={<GraduationCap />} title="Guides" href="/guides/">
+    One task per page, step by step.
+  </Card>
+  <Card icon={<Server />} title="Self-hosting" href="/self-hosting/">
+    Deploy it on your own servers.
+  </Card>
+  <Card icon={<Code />} title="API reference" href="/api-reference/">
+    Every REST endpoint and the MCP server.
+  </Card>
+</Cards>
+
+For AI tools, these docs are also available as [llms.txt](/llms.txt) and
+[llms-full.txt](/llms-full.txt).
+
+## Open source
+
+LibreOutbox is open source and built in the open. Contributions are welcome, from bug reports to
+[new provider types](/guides/integrate-a-new-provider/). See [Community and support](/community/).
