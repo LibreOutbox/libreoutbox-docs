@@ -1,0 +1,138 @@
+---
+title: Import contacts
+description: Bring an existing contact list into LibreOutbox with a short script that calls the contacts API.
+icon: Upload
+---
+
+The script calls the API once per contact. Running it again updates the contacts it already
+imported, so you can repeat an import safely.
+
+## What you need
+
+- An [API key](/rest-api/) with the `contacts:read` and `contacts:write` scopes.
+- Your contacts as a CSV file with a header row, and Node.js 22 or newer.
+
+## Steps
+
+<Steps>
+<Step>
+
+### Prepare the file
+
+Use one column for the email address, an optional `externalId` (the contact's ID in your own system)
+and a `subscribed` column for marketing consent. Every other column becomes an
+[attribute](/concepts/contacts/attributes/):
+
+```text title="contacts.csv"
+email,externalId,subscribed,firstName,plan
+ada@example.com,user-42,true,Ada,pro
+grace@example.com,user-43,false,Grace,free
+```
+
+Only rows with `subscribed` set to `true` are subscribed to marketing email; anything else imports
+the contact without consent. Those contacts still receive transactional email, but no campaigns.
+
+</Step>
+<Step>
+
+### Save the script
+
+The script creates each contact. When the address already exists, it finds the contact and updates
+it instead. It sends a few requests at a time and waits when the server asks it to.
+
+```js title="import-contacts.mjs"
+import { readFile } from "node:fs/promises";
+
+const BASE = process.env.LIBREOUTBOX_URL ?? "http://localhost:8080";
+const headers = {
+  Authorization: `Bearer ${process.env.LIBREOUTBOX_API_KEY}`,
+  "Content-Type": "application/json",
+};
+
+async function call(method, path, body) {
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(BASE + path, { method, headers, body: JSON.stringify(body) });
+    if (![429, 503].includes(res.status) || attempt === 5) return res;
+    await new Promise((r) => setTimeout(r, Number(res.headers.get("Retry-After") ?? 1) * 1000));
+  }
+}
+
+async function importContact(contact) {
+  const created = await call("POST", "/api/v1/contacts", contact);
+  if (created.status !== 409) return created.ok ? "created" : (await created.json()).error.code;
+
+  const found = await call("GET", `/api/v1/contacts?q=${encodeURIComponent(contact.email)}`);
+  const existing = (await found.json()).items.find((c) => c.email === contact.email.toLowerCase());
+  if (!existing) return "CONFLICT";
+
+  const updated = await call("PATCH", `/api/v1/contacts/${existing.id}`, contact);
+  return updated.ok ? "updated" : (await updated.json()).error.code;
+}
+
+const [header, ...lines] = (await readFile("contacts.csv", "utf8")).trim().split(/\r?\n/);
+const rows = lines.map((line) => {
+  const values = line.split(",");
+  const { email, externalId, subscribed, ...attributes } = Object.fromEntries(
+    header.split(",").map((column, i) => [column, values[i] ?? ""]),
+  );
+  return {
+    email,
+    externalId: externalId || undefined,
+    subscribed: subscribed === "true",
+    attributes,
+  };
+});
+
+const results = {};
+const queue = [...rows];
+await Promise.all(
+  Array.from({ length: 4 }, async () => {
+    for (let row = queue.shift(); row; row = queue.shift()) {
+      const result = await importContact(row);
+      results[result] = (results[result] ?? 0) + 1;
+    }
+  }),
+);
+console.log(results);
+```
+
+The script splits lines on commas. If your values contain commas, parse the file with a CSV library.
+
+</Step>
+<Step>
+
+### Run it
+
+```sh
+LIBREOUTBOX_API_KEY=YOUR_API_KEY node import-contacts.mjs
+```
+
+It prints how many contacts it created and updated, and the error code of any that failed, such as
+`VALIDATION_FAILED` for an invalid email address.
+
+</Step>
+</Steps>
+
+## Check the result
+
+Open **Contacts** in the web UI and search for an imported address. Addresses on your
+[suppression list](/concepts/suppressions/) stay suppressed, whatever you import.
+
+<Callout title="Already sending events?">
+  An [event](/concepts/events/) for an unknown email address creates the contact automatically. Use
+  the import when you also need attributes or consent.
+</Callout>
+
+## Next steps
+
+<Cards>
+  <Card title="Audiences" href="/concepts/audiences/">
+    Group imported contacts by their attributes.
+  </Card>
+  <Card title="Send a campaign" href="/guides/send-a-campaign/">
+    Email an audience.
+  </Card>
+  <Card title="Contacts API" href="/api-reference/contacts/">
+    Every field of a contact.
+  </Card>
+</Cards>

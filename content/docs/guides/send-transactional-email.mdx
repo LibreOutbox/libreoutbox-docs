@@ -1,0 +1,100 @@
+---
+title: Send your first transactional email
+description: Send an order confirmation from your app with one API call, and check that it arrived.
+icon: Send
+---
+
+## What you need
+
+- A running LibreOutbox with a working [provider](/concepts/providers/), as in the [quickstart](/quickstart/).
+- Your address, or the trial stack's test inbox, to receive the email.
+
+## Steps
+
+<Steps>
+<Step>
+
+### Create the template
+
+Open **Templates**, choose **New template**, name it `Order confirmation` with the key
+`order-confirmation`, pick **Transactional** and choose **Create and edit**. Set the subject to
+`Order {{data.orderNumber}} confirmed` and the body to:
+
+```handlebars
+<p>Hi {{default contact.attributes.firstName "there"}},</p>
+<p>Thanks for your order {{data.orderNumber}}:</p>
+<ul>
+  {{#each data.items as |item|}}
+    <li>{{item.quantity}} × {{item.name}}</li>
+  {{/each}}
+</ul>
+<p>Total: {{formatNumber data.total style="currency" currency="EUR"}}</p>
+```
+
+Paste the request's `data` below into the preview data to check the preview, then choose **Publish**.
+
+</Step>
+<Step>
+
+### Create an API key
+
+Open **Settings → API keys**, choose **Create API key**, name it after your app and keep the scope
+`messages:send`. Copy the key: it is shown only once.
+
+</Step>
+<Step>
+
+### Send the email
+
+Call the API from your app, here with `curl`:
+
+```sh
+curl -X POST http://localhost:8080/api/v1/messages \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "template": "order-confirmation",
+    "to": { "email": "ada@example.com" },
+    "data": {
+      "orderNumber": "A-17",
+      "items": [{ "name": "Notebook", "quantity": 2 }],
+      "total": 24.5
+    },
+    "idempotencyKey": "order-A-17-confirmation"
+  }'
+```
+
+LibreOutbox answers `202` with the message ID and the status `QUEUED`, then sends the email in the
+background. An unknown address becomes a new [contact](/concepts/contacts/).
+
+</Step>
+<Step>
+
+### Retry safely
+
+If the call times out, send exactly the same request again. The `idempotencyKey` makes LibreOutbox
+return the original message instead of sending a second email. Derive it from something stable in
+your app, such as the order number.
+
+</Step>
+</Steps>
+
+## Check the result
+
+The email arrives within seconds. Open **Messages** and search for `ada@example.com` to see its
+status and every delivery step. If it shows `FAILED`, the error code says why; see
+[sent emails](/monitoring/sent-emails/).
+
+## Next steps
+
+<Cards>
+  <Card title="The template language" href="/guides/template-language/">
+    Loops, conditions and formatting helpers.
+  </Card>
+  <Card title="Transactional emails" href="/concepts/transactional-emails/">
+    How sending, retries and priority work.
+  </Card>
+  <Card title="Messages API" href="/api-reference/messages/">
+    Every field of the send request.
+  </Card>
+</Cards>

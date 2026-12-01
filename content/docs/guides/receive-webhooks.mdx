@@ -1,0 +1,94 @@
+---
+title: Receive webhooks
+description: Let a sequence call your app, and check that each request really comes from LibreOutbox.
+icon: Webhook
+---
+
+A sequence's **Webhook** step sends a signed HTTP request to a [webhook endpoint](/concepts/webhooks/) that
+you register. Your app verifies the signature before it trusts the request.
+
+## What you need
+
+- An HTTPS URL in your app that LibreOutbox can reach.
+- The Admin or Owner role in the workspace, to register endpoints.
+
+## Steps
+
+<Steps>
+<Step>
+
+### Register the endpoint
+
+1. Open **Settings → Webhooks** and choose **New endpoint**.
+2. Enter a key such as `crm`, a name and your URL.
+3. Enter a **Signing secret** of 32 to 256 characters, for example from `openssl rand -hex 32`,
+   and store the same secret in your app. LibreOutbox never shows it again.
+
+</Step>
+<Step>
+
+### Call it from a sequence
+
+In a [sequence](/concepts/sequences/), add a **Webhook** step and choose the endpoint `crm`. Publish the
+sequence. Each run that reaches the step sends a `POST` with the sequence, run, contact and event as
+JSON.
+
+</Step>
+<Step>
+
+### Verify the signature
+
+Each request carries an `X-LibreOutbox-Signature` header such as `t=1764325200,v1=5d41…`. `v1` is the
+HMAC-SHA256 of the timestamp, a dot and the raw body, with your secret as the key. Check it before you
+trust the request:
+
+```js title="verify.mjs"
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+export function verify(header, rawBody, secret) {
+  const parts = Object.fromEntries(header.split(",").map((part) => part.split("=", 2)));
+  const timestamp = Number(parts.t);
+
+  // Reject old requests, so nobody can replay them.
+  if (!parts.v1 || Math.abs(Date.now() / 1000 - timestamp) > 300) return false;
+
+  const expected = createHmac("sha256", secret).update(`${timestamp}.`).update(rawBody).digest();
+  const received = Buffer.from(parts.v1, "hex");
+
+  return received.length === expected.length && timingSafeEqual(received, expected);
+}
+```
+
+Verify the exact bytes you received, before you parse the JSON. The `X-LibreOutbox-Delivery` header
+stays the same when a request is retried, so you can skip deliveries you already handled.
+
+</Step>
+<Step>
+
+### Answer quickly
+
+Reply with any `2xx` status and do slow work afterwards. LibreOutbox retries timeouts, `429` and
+`5xx` answers a few times over the next minutes. Other answers and redirects fail the step at once,
+and the sequence follows the step's _failed_ branch.
+
+</Step>
+</Steps>
+
+## Check the result
+
+Trigger the sequence, then open it and choose **Runs**. The Webhook step of the run shows whether the
+request was delivered, is waiting for a retry, or failed, with the HTTP status.
+
+## Next steps
+
+<Cards>
+  <Card title="Webhooks" href="/concepts/webhooks/">
+    Endpoints, signing and retries.
+  </Card>
+  <Card title="Build an onboarding sequence" href="/guides/onboarding-sequence/">
+    A sequence that reacts to sign-ups.
+  </Card>
+  <Card title="Security" href="/self-hosting/security/">
+    Outbound request rules for your server.
+  </Card>
+</Cards>

@@ -1,0 +1,163 @@
+---
+title: The template language
+description: "Everything you can write in a template: variables, conditions, loops, helpers, layouts and partials."
+icon: FileCode
+---
+
+Templates use [Handlebars](https://handlebarsjs.com/guide/): HTML or text with expressions in double
+curly braces, filled in for each recipient. LibreOutbox supports a safe subset of it, all listed
+here. The editor's menus insert every construct for you and highlight problems while you type.
+
+## Variables
+
+Print a value with `{{path}}`:
+
+```handlebars
+<p>Hi {{contact.attributes.firstName}}, your order {{data.orderNumber}} has shipped.</p>
+```
+
+| Variable                     | Contains                                                                         |
+| ---------------------------- | -------------------------------------------------------------------------------- |
+| `contact.email`              | The recipient's email address.                                                   |
+| `contact.attributes.*`       | The contact's [attributes](/concepts/contacts/attributes/), such as `firstName`. |
+| `contact.externalId`         | Your own ID of the contact, when it has one.                                     |
+| `contact.subscribed`         | Whether the contact is subscribed to marketing email.                            |
+| `data.*`                     | Data sent with the email or campaign; in a sequence, the event's data.           |
+| `workspace.name`             | The name of your workspace.                                                      |
+| `unsubscribeUrl`             | The recipient's unsubscribe link. Marketing email must contain it.               |
+| `campaign.name`              | The campaign name, in campaign email.                                            |
+| `event.name`, `event.data.*` | The event that started the sequence, in sequence email.                          |
+
+Values are escaped in the HTML body, so a value can never change your markup. The subject, the
+preheader and the text body are plain text.
+
+### Missing values
+
+Variables are strict: if a printed value is missing, the email fails instead of going out with a gap.
+Give optional values a fallback with `default`, or check them with `if`:
+
+```handlebars
+Hi
+{{default contact.attributes.firstName "there"}},
+{{#if contact.attributes.company}}Greetings to the team at {{contact.attributes.company}}.{{/if}}
+```
+
+`if` and helpers accept a missing last field, such as `contact.attributes.company`, but its parent
+objects must exist.
+
+## Conditions
+
+```handlebars
+{{#if (eq contact.attributes.plan "pro")}}
+  <p>You have every Pro feature.</p>
+{{else if contact.attributes.trialEndsAt}}
+  <p>Your trial ends on {{formatDate contact.attributes.trialEndsAt dateStyle="long"}}.</p>
+{{else}}
+  <p>Upgrade to Pro to unlock more.</p>
+{{/if}}
+```
+
+- `{{#if value}}` renders its block when the value is truthy: not missing, `false`, `0`, an empty
+  text or an empty list.
+- `{{#unless value}}` renders its block when the value is falsy.
+- Compare inside parentheses with the helpers `eq`, `ne`, `lt`, `gt`, `and`, `or` and `not`.
+
+## Loops
+
+```handlebars
+<ul>
+  {{#each data.items as |item|}}
+    <li>{{item.quantity}} × {{item.name}}{{#if @last}} (last item){{/if}}</li>
+  {{else}}
+    <li>No items.</li>
+  {{/each}}
+</ul>
+```
+
+`each` repeats its block for every item of a list, or every field of an object. Inside it, `@index`,
+`@first`, `@last` and, for objects, `@key` describe the current item, and `{{else}}` renders when
+there is nothing to repeat. `{{#with data.order}}…{{/with}}` makes an object the current context, and
+`@root` always reaches the top-level variables.
+
+## Helpers
+
+| Helper                   | Example                                                       | Result                                           |
+| ------------------------ | ------------------------------------------------------------- | ------------------------------------------------ |
+| `default`                | `{{default contact.attributes.firstName "there"}}`            | The fallback when the value is missing or empty. |
+| `uppercase`, `lowercase` | `{{uppercase data.code}}`                                     | The text in upper or lower case.                 |
+| `eq`, `ne`               | `{{#if (eq data.plan "pro")}}…{{/if}}`                        | Whether two values are equal, or differ.         |
+| `lt`, `gt`               | `{{#if (gt data.total 100)}}…{{/if}}`                         | Compares two numbers, or two texts.              |
+| `and`, `or`              | `{{#if (and data.paid data.shipped)}}…{{/if}}`                | Whether all, or any, values are truthy.          |
+| `not`                    | `{{#if (not data.trial)}}…{{/if}}`                            | The opposite of a value's truthiness.            |
+| `lookup`                 | `{{lookup data.prices data.plan}}`                            | A field chosen by another value.                 |
+| `formatDate`             | `{{formatDate data.shippedAt dateStyle="long"}}`              | A date, and optionally a time, for any language. |
+| `formatNumber`           | `{{formatNumber data.total style="currency" currency="EUR"}}` | A number, percentage or price, for any language. |
+
+Nest helpers in parentheses: `{{uppercase (default data.code "none")}}`.
+
+### Dates and numbers
+
+`formatDate` takes a date in ISO 8601 (`2026-11-28` or `2026-11-28T10:15:30Z`) or in milliseconds,
+and these options:
+
+- `dateStyle` and `timeStyle`: `full`, `long`, `medium` or `short`. Without either, the date is
+  `medium`.
+- `locale`, such as `de-DE` (default `en`), and `timeZone`, such as `Europe/Berlin` (default `UTC`).
+
+`formatNumber` takes a number and these options:
+
+- `style`: `decimal` (default), `percent` or `currency`, with `currency` set to a code such as `EUR`.
+- `minimumFractionDigits`, `maximumFractionDigits`, `useGrouping` (`true` or `false`) and `locale`.
+
+```handlebars
+{{formatDate
+  data.shippedAt
+  dateStyle="short"
+  timeStyle="short"
+  timeZone="Europe/Berlin"
+  locale="en-GB"
+}}
+{{formatNumber data.total style="currency" currency="EUR" locale="de-DE"}}
+```
+
+Both render an empty value as empty text.
+
+## Layouts and partials
+
+| Syntax                      | Meaning                                                                   |
+| --------------------------- | ------------------------------------------------------------------------- |
+| `{{> button}}`              | Inserts the [partial](/concepts/templates/partials/) `button`.            |
+| `{{> button label="Hi"}}`   | Inserts it with named values.                                             |
+| `{{#> layout}}…{{/layout}}` | Wraps the content in the [layout](/concepts/templates/layouts/) `layout`. |
+| `{{> @partial-block}}`      | In a layout: where the wrapped content goes.                              |
+
+Comments, `{{!-- like this --}}`, never appear in the email.
+
+## What is not allowed
+
+To keep every email safe, the editor rejects:
+
+- unescaped output (`{{{value}}}` and `{{&value}}`) and helpers that are not listed here;
+- variables inside `<script>` and `<style>`, in `style`, `srcdoc` and `on…` attributes, in tag and
+  attribute names, and in unquoted attribute values;
+- inline partials, dynamic partial names and decorators;
+- `@` variables other than `@index`, `@first`, `@last`, `@key` and `@root`, and names such as
+  `__proto__` or `constructor`.
+
+To vary a style, switch between fixed values with an `if` block instead of printing a variable into a
+`style` attribute. When an email is rendered, links that are not `https`, `http`, `mailto` or `tel`
+are removed.
+
+## Next steps
+
+<Cards>
+  <Card title="Personalise emails" href="/guides/personalise-emails/">
+    Put contact attributes to work.
+  </Card>
+  <Card title="Templates" href="/concepts/templates/">
+    Drafts, publishing and the editor.
+  </Card>
+  <Card title="Layouts" href="/concepts/templates/layouts/">
+    Share one frame between all your emails.
+  </Card>
+</Cards>

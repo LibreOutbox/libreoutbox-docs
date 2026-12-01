@@ -1,0 +1,98 @@
+---
+title: Personalise emails with contact attributes
+description: Use contact attributes, such as a first name or a plan, in templates with fallbacks, conditions and formatting.
+icon: UserPen
+---
+
+## What you need
+
+- A template you can edit under **Templates**.
+- An [API key](/rest-api/) with the `contacts:write` scope, or the web UI.
+
+## Steps
+
+<Steps>
+<Step>
+
+### Store the attributes
+
+Add attributes when you create or update a contact. Only the attributes you send change:
+
+```sh
+curl -X PATCH http://localhost:8080/api/v1/contacts/CONTACT_ID \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "attributes": { "firstName": "Ada", "plan": "pro", "trialEndsAt": "2026-12-14" } }'
+```
+
+You can also edit them on the contact's page, set them with an [import](/guides/import-contacts/), or
+let a [sequence](/concepts/sequences/) set them with an **Update contact** step.
+
+</Step>
+<Step>
+
+### Greet by name, with a fallback
+
+A missing value stops an email, so give optional attributes a default:
+
+```handlebars
+<p>Hi {{default contact.attributes.firstName "there"}},</p>
+```
+
+</Step>
+<Step>
+
+### Show content by plan
+
+```handlebars
+{{#if (eq contact.attributes.plan "pro")}}
+  <p>Thanks for being a Pro customer.</p>
+{{else}}
+  <p>Upgrade to Pro to unlock more.</p>
+{{/if}}
+```
+
+</Step>
+<Step>
+
+### Format dates and numbers
+
+```handlebars
+{{#if contact.attributes.trialEndsAt}}
+  <p>Your trial ends on {{formatDate contact.attributes.trialEndsAt dateStyle="long"}}.</p>
+{{/if}}
+```
+
+`formatDate` and `formatNumber` take a `locale`, such as `de-DE`, so each audience gets dates and
+prices in its own format.
+
+</Step>
+<Step>
+
+### Preview with a real contact
+
+In the editor's preview data, pick a contact to see the email with their attributes, or edit the
+sample data to try other values. Use **Send test** to check it in your inbox, then choose
+**Publish**.
+
+</Step>
+</Steps>
+
+## Check the result
+
+Send the template to a contact with attributes and to one without. Both emails arrive: one greets the
+person by name, the other uses the fallback.
+
+## Next steps
+
+<Cards>
+  <Card title="The template language" href="/guides/template-language/">
+    Every variable, helper and rule.
+  </Card>
+  <Card title="Audiences" href="/concepts/audiences/">
+    Send to contacts by their attributes.
+  </Card>
+  <Card title="Contact attributes" href="/concepts/contacts/attributes/">
+    What you can store, and how updates work.
+  </Card>
+</Cards>
