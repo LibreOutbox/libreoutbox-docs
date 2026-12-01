@@ -1,0 +1,68 @@
+---
+title: Layouts
+description: The shared frame of your emails, with structure, styles, logo and footer, defined once.
+icon: PanelsTopLeft
+---
+
+Every [template](/concepts/templates/) that uses a layout looks the same, and a change to the layout reaches
+all of them. A workspace can have several, for example one for marketing and one for receipts.
+
+## How it works
+
+A layout marks where each template's content goes with `{{> @partial-block}}`. A layout with the key
+`layout`:
+
+```handlebars
+<!doctype html>
+<html>
+  <body style="font-family: sans-serif;">
+    <img src="https://example.com/logo.png" alt="Example" width="120" />
+    {{> @partial-block}}
+    <p style="color: #666;">
+      Sent by {{workspace.name}}.
+      {{#if unsubscribeUrl}}<a href="{{unsubscribeUrl}}">Unsubscribe</a>{{/if}}
+    </p>
+  </body>
+</html>
+```
+
+A template wraps its content in the layout:
+
+```handlebars
+{{#> layout}}
+  <p>Hi {{default contact.attributes.firstName "there"}},</p>
+  <p>Your order has shipped.</p>
+{{/layout}}
+```
+
+In the editor, inserting a layout from the menu adds this block for you.
+
+## Create a layout
+
+Open **Templates**, go to **Partials & layouts** and choose **New partial or layout**. Pick the type
+**Layout**, a name, and a key such as `layout` or `layout/marketing`.
+
+Put the unsubscribe link in your marketing layout's footer, and every marketing template that uses it
+meets the [unsubscribe rule](/concepts/marketing-emails/#unsubscribe-links).
+
+## Rolling out a change
+
+Published templates do not change on their own: publishing a template locks in the exact version of
+its layout.
+
+<Steps>
+  <Step>Edit and save the layout. Previews of drafts use the new version right away.</Step>
+  <Step>Check the templates that use it, listed on the layout's page.</Step>
+  <Step>Publish those templates again. The web UI offers to republish them for you.</Step>
+</Steps>
+
+## Next steps
+
+<Cards>
+  <Card title="Partials" href="/concepts/templates/partials/">
+    Smaller reusable pieces.
+  </Card>
+  <Card title="Template language" href="/guides/template-language/">
+    What you can write inside a layout.
+  </Card>
+</Cards>

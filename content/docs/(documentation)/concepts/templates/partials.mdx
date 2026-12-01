@@ -1,0 +1,56 @@
+---
+title: Partials
+description: Reusable snippets, such as a button or a signature, that any template in the workspace includes.
+icon: Component
+---
+
+Write a partial once, and any [template](/concepts/templates/) in the workspace includes it by its key with
+`{{> key}}`. A [layout](/concepts/templates/layouts/) is a special partial that wraps a whole template.
+
+## Use a partial
+
+Include a partial by its key. It sees the same variables as the template, and you can pass it named
+values:
+
+```handlebars
+{{> button url=data.confirmUrl label="Confirm your address"}}
+```
+
+The `button` partial uses those values like variables:
+
+```handlebars
+<a href="{{url}}" style="background: #3b5bdb; color: #fff; padding: 12px 20px;">{{label}}</a>
+```
+
+In the editor, the partials menu inserts them where your cursor is.
+
+## Create a partial
+
+Open **Templates**, go to **Partials & layouts** and choose **New partial or layout**. Give it a name
+such as `Button`, and a key such as `button` or `footer/legal`. Templates refer to the key, so it
+cannot change later; the name can.
+
+## Changes and published templates
+
+Every saved change creates a new version of the partial. Drafts, previews and test sends use the
+latest version. Published templates keep the version they were published with, so a change reaches
+live email when you publish those templates again. The partial's page lists every template and
+partial that uses it, and offers to republish them.
+
+## Good to know
+
+- A template can only use partials from its own workspace.
+- A partial cannot include itself, directly or through another partial.
+- Write partial keys out in full; choosing a partial dynamically is not allowed.
+- You cannot delete a partial that a draft or another partial still uses.
+
+## Next steps
+
+<Cards>
+  <Card title="Layouts" href="/concepts/templates/layouts/">
+    Wrap templates in a shared frame.
+  </Card>
+  <Card title="Template language" href="/guides/template-language/">
+    Partials, helpers and the rest of the syntax.
+  </Card>
+</Cards>

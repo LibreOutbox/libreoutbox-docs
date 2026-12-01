@@ -1,0 +1,59 @@
+---
+title: Sequences
+description: Automations that take each contact through emails, waits and conditions when something happens in your app.
+icon: Workflow
+---
+
+A sequence runs separately for each contact: one contact's pass through it is a _sequence run_.
+You build sequences in the visual builder under **Sequences**, which checks them as you edit.
+
+## How a sequence starts
+
+Every sequence has one trigger:
+
+- **Event**: an [event](/concepts/events/) with a given name is recorded for a contact, such as
+  `user.signed_up`.
+- **Manual**: your app starts a run for a contact through the API.
+- **Schedule**: at set times, for example every Monday at 9:00, every eligible contact of an
+  [audience](/concepts/audiences/) gets a run.
+
+You also decide whether a contact can go through the sequence once, again after finishing, or several
+times at once.
+
+## Steps
+
+| Step               | What it does                                                        |
+| ------------------ | ------------------------------------------------------------------- |
+| **Send email**     | Sends a published template to the contact.                          |
+| **Delay**          | Waits for a set time, such as two days.                             |
+| **Wait for event** | Waits until the contact does something, or until a timeout.         |
+| **Condition**      | Checks the contact's attributes or the event's data, then branches. |
+| **Webhook**        | Calls one of your [webhook endpoints](/concepts/webhooks/).         |
+| **Update contact** | Sets attributes or marketing consent on the contact.                |
+| **Exit**           | Ends the run.                                                       |
+
+Steps branch on their outcome, so a sequence can split: "yes" or "no" after a condition, "received" or
+"timed out" after a wait. Emails from a sequence follow the same consent rules as any other email.
+
+## Publish and run
+
+You edit a sequence as a draft. When you publish it, LibreOutbox saves a new version and the sequence
+becomes active. Runs already under way keep the version they started with, so you can improve a
+sequence without disturbing them.
+
+Pause a sequence to stop new runs while existing ones continue. Each run keeps a history of every step
+it took, on the sequence's **Runs** page.
+
+## Next steps
+
+<Cards>
+  <Card title="Build an onboarding sequence" href="/guides/onboarding-sequence/">
+    A welcome sequence, step by step.
+  </Card>
+  <Card title="Events" href="/concepts/events/">
+    Record the events that start and resume sequences.
+  </Card>
+  <Card title="Sequences API" href="/api-reference/sequences/">
+    Create sequences and start runs from code.
+  </Card>
+</Cards>

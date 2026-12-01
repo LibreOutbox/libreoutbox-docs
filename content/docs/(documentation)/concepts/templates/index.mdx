@@ -1,0 +1,62 @@
+---
+title: Templates
+description: The content of an email, written in Handlebars, with drafts, published versions, layouts and partials.
+icon: LayoutTemplate
+---
+
+Each template has a subject, an optional preheader (the preview line many inboxes show), an HTML
+body and an optional plain-text body. Variables are filled in for each recipient:
+
+```handlebars
+<p>Hi {{default contact.attributes.firstName "there"}},</p>
+<p>Your order {{data.orderNumber}} has shipped.</p>
+```
+
+Each template has a **key**, such as `welcome` or `order-receipt`, that your apps and sequences use to
+send it, and a category: **Transactional** or **Marketing**. The category decides the consent and
+unsubscribe rules (see [transactional emails](/concepts/transactional-emails/)).
+
+## Drafts and publishing
+
+You always edit a draft. Sending uses the latest **published** version, so you can work on changes
+while the live email keeps going out. Choose **Publish** when the draft is ready; a template must be
+published once before you can send it. Earlier versions stay in the template's history.
+
+## Reuse with layouts and partials
+
+- A [layout](/concepts/templates/layouts/) is the shared frame around your content: structure, styles, logo
+  and footer.
+- A [partial](/concepts/templates/partials/) is a reusable snippet, such as a button or a signature.
+
+Change a layout or partial once, then republish the templates that use it.
+
+## The editor
+
+Open **Templates** and choose **New template**. The editor shows a live preview next to your code and
+helps you write without memorising names:
+
+- menus to insert variables, helpers, layouts and partials;
+- preview data: a contact and sample data that the whole team shares;
+- problems highlighted at their line while you type;
+- **Send test** to send the draft to your own inbox.
+
+Previews and test sends are never tracked.
+
+<Callout title="Safe by design">
+  Templates run in a separate, sandboxed renderer, never inside the server, and only a safe set of
+  Handlebars features is allowed. See the [template language](/guides/template-language/).
+</Callout>
+
+## Next steps
+
+<Cards>
+  <Card title="Template language" href="/guides/template-language/">
+    Variables, conditions, loops and helpers.
+  </Card>
+  <Card title="Personalise emails" href="/guides/personalise-emails/">
+    Use contact attributes in your emails.
+  </Card>
+  <Card title="Templates API" href="/api-reference/templates/">
+    Create, preview and publish templates from code.
+  </Card>
+</Cards>

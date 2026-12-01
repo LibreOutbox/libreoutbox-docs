@@ -1,0 +1,54 @@
+---
+title: Contact attributes
+description: Your own data on each contact, such as a first name or a plan, for personalising emails and building audiences.
+icon: Tags
+---
+
+Store anything your product knows about a [contact](/concepts/contacts/), such as a country or a sign-up
+date. You decide which attributes exist; there is no schema to set up first.
+
+```json
+{
+  "firstName": "Ada",
+  "plan": "pro",
+  "trialEndsAt": "2026-12-14",
+  "seats": 5,
+  "address": { "city": "London", "country": "GB" }
+}
+```
+
+## What you can store
+
+- **Names** use letters, digits, `_` and `-`, such as `firstName` or `plan-tier`.
+- **Values** are text, numbers, true or false, lists, or nested objects.
+
+## Where attributes are used
+
+- **Templates** read them as `contact.attributes.firstName`, to personalise each email. See
+  [personalise emails](/guides/personalise-emails/).
+- **Audiences** select contacts by them, such as "plan is pro". See [audiences](/concepts/audiences/).
+- **Sequences** check them in a **Condition** step, and change them with an **Update contact**
+  step. See [sequences](/concepts/sequences/).
+
+## Updating attributes
+
+An update changes only the attributes you send and keeps the others. To remove an attribute, set it
+to `null`. A nested object is replaced as a whole, so send all of its fields together.
+
+```json
+{ "attributes": { "plan": "team", "trialEndsAt": null } }
+```
+
+You can edit attributes in the web UI, send them through the [contacts API](/api-reference/contacts/),
+or set them in bulk with an [import](/guides/import-contacts/).
+
+## Next steps
+
+<Cards>
+  <Card title="Personalise emails" href="/guides/personalise-emails/">
+    Use attributes in your templates.
+  </Card>
+  <Card title="Audiences" href="/concepts/audiences/">
+    Select contacts by their attributes.
+  </Card>
+</Cards>

@@ -1,0 +1,19 @@
+{
+  "title": "Concepts",
+  "icon": "Lightbulb",
+  "defaultOpen": true,
+  "pages": [
+    "users",
+    "workspaces",
+    "providers",
+    "contacts",
+    "audiences",
+    "templates",
+    "transactional-emails",
+    "marketing-emails",
+    "sequences",
+    "events",
+    "webhooks",
+    "suppressions"
+  ]
+}

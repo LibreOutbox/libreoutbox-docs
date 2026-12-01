@@ -1,0 +1,5 @@
+{
+  "title": "Templates",
+  "icon": "LayoutTemplate",
+  "pages": ["layouts", "partials"]
+}

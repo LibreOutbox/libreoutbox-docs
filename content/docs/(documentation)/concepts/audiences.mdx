@@ -1,0 +1,58 @@
+---
+title: Audiences
+description: Saved rules that select contacts, for campaigns and scheduled sequences.
+icon: UsersRound
+---
+
+An audience, such as "customers on the pro plan", is not a fixed list of [contacts](/concepts/contacts/).
+LibreOutbox checks its rule each time you use it, so new contacts that match join automatically.
+
+## Building the rule
+
+Open **Audiences** and choose **New audience**. In the visual editor, add conditions on a contact's
+email, external ID, status, subscription or [attributes](/concepts/contacts/attributes/). Require all of them
+or any of them, or exclude contacts that match.
+
+Conditions test whether a value exists, equals or differs from another, is one of a list, contains
+or starts with some text, or is greater or less than a number. An empty rule matches every
+contact.
+
+Behind the editor, the rule is plain JSON, which you can also send through the
+[audiences API](/api-reference/audiences/):
+
+```json
+{
+  "all": [
+    { "path": "contact.attributes.plan", "op": "in", "value": ["pro", "team"] },
+    { "not": { "path": "contact.attributes.country", "op": "eq", "value": "DE" } }
+  ]
+}
+```
+
+## Who actually receives email
+
+A contact can match the rule and still not receive marketing email. Only **eligible** contacts do:
+subscribed to marketing, active, and with an address that is not [suppressed](/concepts/suppressions/).
+
+While you edit, the web UI estimates how many contacts match, how many are eligible, and how many are
+left out because they unsubscribed or are suppressed.
+
+## Where audiences are used
+
+- [Marketing emails](/concepts/marketing-emails/): a campaign sends to one audience. Its recipients are fixed
+  when it starts sending, so later changes do not affect a campaign in progress.
+- [Sequences](/concepts/sequences/) with a schedule can enrol an audience each time they run.
+
+Archive or delete an audience you no longer need. Campaigns that already launched keep the rule they
+copied.
+
+## Next steps
+
+<Cards>
+  <Card title="Send a campaign" href="/guides/send-a-campaign/">
+    Email an audience step by step.
+  </Card>
+  <Card title="Contact attributes" href="/concepts/contacts/attributes/">
+    The data audiences select by.
+  </Card>
+</Cards>

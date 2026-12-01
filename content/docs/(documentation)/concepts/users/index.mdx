@@ -1,0 +1,46 @@
+---
+title: Users
+description: The people who sign in to LibreOutbox, own workspaces and work in them.
+icon: Users
+---
+
+A user account has a name, an email address and a password. One account can belong to several
+[workspaces](/concepts/workspaces/); switch between them with the workspace menu in the [web UI](/web-ui/).
+
+## How users join
+
+- **The first user** creates the installation's first account and workspace during setup, with a
+  one-time setup code. See the [quickstart](/quickstart/).
+- **Everyone else** joins through an invitation to a workspace. The link opens the web UI, which
+  guides them through signing in, or creating an account with the invited email address, and then
+  joining. This works even when self sign-up is off.
+- **Self sign-up** is off by default. Your server administrator can turn it on.
+
+## Workspaces and roles
+
+Any signed-in user can create a workspace and becomes its owner. In each workspace, a user has one
+role, such as Owner or Editor, and the role decides what they can do there. A user can be an owner in
+one workspace and a viewer in another.
+
+## Your account
+
+Open **Account** to change your name or your password. Changing the password signs out your other
+sessions.
+
+## Users, API keys and assistants
+
+Your apps do not sign in as users. They use [API keys](/rest-api/), which belong to a workspace and
+keep working when the person who created them leaves. AI assistants connect through the
+[MCP server](/mcp/) and act on behalf of the user who approved them, in the workspaces that user
+chose, never with more than that user's role.
+
+## Next steps
+
+<Cards>
+  <Card title="Roles and permissions" href="/concepts/users/roles-and-permissions/">
+    What each role can do.
+  </Card>
+  <Card title="Workspaces" href="/concepts/workspaces/">
+    Invite members and keep products apart.
+  </Card>
+</Cards>

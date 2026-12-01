@@ -1,0 +1,72 @@
+---
+title: Contacts
+description: The people you email, with your own attributes, their marketing consent and a delivery status.
+icon: Contact
+---
+
+Each [workspace](/concepts/workspaces/) has its own contacts, and an email address appears at most once in
+it.
+
+## What a contact holds
+
+- **Email**: the address LibreOutbox sends to.
+- **External ID** (optional): your own identifier, such as the user ID in your app.
+- **Attributes**: any data you want to use in emails, such as a first name or a plan. See
+  [attributes](/concepts/contacts/attributes/).
+- **Marketing subscription**: whether the person agreed to receive marketing email.
+- **Status**: whether the address can receive email: active, unsubscribed, bounced or complained.
+
+```json
+{
+  "email": "ada@example.com",
+  "externalId": "user-42",
+  "subscribed": true,
+  "attributes": { "firstName": "Ada", "plan": "pro" }
+}
+```
+
+## Consent and status
+
+- New contacts are **not subscribed** to marketing email until they agree to it: switch on
+  **Subscribed to marketing email** in the web UI, or send `"subscribed": true` through the API. This
+  also applies to contacts created automatically when you send a transactional email or track an
+  event for a new address.
+- A contact who never subscribed still gets transactional email, and its status stays **Active**.
+- A contact who **unsubscribes** stops receiving marketing email, but still gets transactional email
+  such as receipts and password resets.
+- An address that **bounces** or **complains** is [suppressed](/concepts/suppressions/) and receives no email
+  at all.
+
+LibreOutbox updates both for you, from unsubscribe links and provider feedback.
+
+## Adding contacts
+
+- In the web UI, open **Contacts** and choose **New contact**.
+- From your code, with the [contacts API](/api-reference/contacts/), or in bulk with an
+  [import](/guides/import-contacts/).
+- Automatically, when you send an email or record an [event](/concepts/events/) for a new address.
+
+## Activity
+
+Open a contact to see its activity, newest first: emails, opens, clicks and bounces, the events you
+recorded and the sequences it went through.
+
+## Erasing a contact
+
+Deleting a contact erases it together with its events, which helps you answer data-protection
+requests. If its address bounced or complained, the suppression stays, so you never email it again by
+accident.
+
+## Next steps
+
+<Cards>
+  <Card title="Contact attributes" href="/concepts/contacts/attributes/">
+    Store your own data on each contact.
+  </Card>
+  <Card title="Import contacts" href="/guides/import-contacts/">
+    Bring your existing list into LibreOutbox.
+  </Card>
+  <Card title="Audiences" href="/concepts/audiences/">
+    Group contacts with rules.
+  </Card>
+</Cards>
