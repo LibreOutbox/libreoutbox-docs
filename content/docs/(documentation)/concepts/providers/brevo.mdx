@@ -1,0 +1,86 @@
+---
+title: Brevo
+description: Send through Brevo's transactional email API, with full delivery feedback.
+icon: Mail
+---
+
+Brevo's webhooks report deliveries, bounces, complaints, opens, clicks and unsubscribes back to
+LibreOutbox, so bounces suppress addresses and campaign reports count real deliveries.
+
+## What you need
+
+- A Brevo account with a sender or domain verified in Brevo for your **From email**.
+- A Brevo API key, created in Brevo under **SMTP & API → API keys**.
+
+## Settings
+
+| Setting       | Value                                                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| API key       | Your Brevo API key. Write-only.                                                                                          |
+| Webhook token | Optional. A secret you choose, for example from `openssl rand -hex 32`, that Brevo sends with every webhook. Write-only. |
+| Sandbox       | On to have Brevo check each request without sending email. Off by default.                                               |
+
+## Set it up
+
+<Steps>
+<Step>
+
+### Add the provider
+
+Open **Providers**, choose **New provider** and pick **Brevo**. Enter a name, the **From email** and
+the settings above, then choose **Create provider**.
+
+</Step>
+<Step>
+
+### Register the feedback URL
+
+LibreOutbox now shows the provider's feedback URL, once. It follows the workspace's
+[email links](/concepts/workspaces/#email-links) when they are set. Copy it, then in Brevo:
+
+1. Open **Transactional → Settings → Webhooks** and add a webhook with that URL.
+2. Select the events delivered, deferred, soft bounce, hard bounce, invalid email, blocked, spam,
+   opened, proxy open, click and unsubscribed.
+3. If you set a webhook token, choose bearer token authentication and enter the same token.
+
+</Step>
+<Step>
+
+### Test it
+
+Choose **Send test**. Once the email arrives, open it under **Messages**: a delivered event appears
+within minutes.
+
+</Step>
+</Steps>
+
+## Good to know
+
+- **Brevo does not sign its webhooks.** The secret feedback URL, and the webhook token if you set
+  one, prove that a call comes from Brevo. Lost the URL? Choose **Webhook URL** on the provider and
+  issue a new one.
+- **Blocked and invalid addresses** count as hard bounces and suppress the address.
+- **Opens and clicks** are tracked by LibreOutbox unless you set **Open and click tracking** to
+  **Brevo tracks them**. Brevo cannot turn its own tracking off per email, so while LibreOutbox
+  tracks, turn off open and click tracking in your Brevo account; LibreOutbox then ignores the opens
+  and clicks Brevo reports.
+- **Privacy-protected opens**, which mail services trigger by loading every image, are recorded as
+  automated opens and not counted as people opening.
+- **Out of credits or rate-limited**: these are temporary failures, so LibreOutbox retries the email
+  later, after the wait Brevo asks for.
+- **Sandbox mode** sends nothing, but LibreOutbox still records the emails as sent. Turn it off before
+  real traffic.
+
+A failed test names the cause, such as `BREVO_AUTHENTICATION_FAILED` for a wrong API key, or
+`BREVO_FORBIDDEN` when Brevo refuses the account or the server's IP address.
+
+## Next steps
+
+<Cards>
+  <Card title="Set up a provider" href="/guides/set-up-a-provider/">
+    Add, test and choose your default provider.
+  </Card>
+  <Card title="Tracking" href="/monitoring/tracking/">
+    What LibreOutbox does with Brevo's reports.
+  </Card>
+</Cards>

@@ -1,0 +1,73 @@
+---
+title: SMTP server
+description: Send through any SMTP server or relay.
+icon: Server
+---
+
+The SMTP provider type works with almost any email service, because nearly all of them accept email
+over SMTP. Use it for your own mail server, a relay in your network, or a service that offers SMTP
+credentials.
+
+## What you need
+
+- The server's host name and port, and the security it expects.
+- A user name and password, unless the server accepts email without signing in.
+- A sender address the server lets you send from, with SPF, DKIM and DMARC set up for its domain as
+  your email service describes.
+
+## Settings
+
+| Setting   | Value                                                                                   |
+| --------- | --------------------------------------------------------------------------------------- |
+| Host      | The server's host name or IP address, such as `smtp.example.com`.                       |
+| Port      | Usually `587` with `STARTTLS`, or `465` with `TLS`.                                     |
+| Security  | `STARTTLS` (the upgrade is required), `TLS` (encrypted from the start), or `NONE`.      |
+| User name | Optional. Leave it empty to send without signing in.                                    |
+| Password  | Optional. Write-only: leave it empty when you edit the provider to keep the stored one. |
+
+## Set it up
+
+<Steps>
+  <Step>Open **Providers**, choose **New provider** and pick **SMTP server**.</Step>
+  <Step>
+    Enter a name, the **From email** and the settings above, then choose **Create provider**.
+  </Step>
+  <Step>Choose **Send test** and check that the email arrives.</Step>
+</Steps>
+
+## Delivery feedback
+
+SMTP has no feedback URL. LibreOutbox learns only what the server says while it accepts the email,
+and counts every accepted email as delivered:
+
+- A permanent rejection of the recipient (a `5xx` reply) is a hard bounce and suppresses the address.
+- A temporary rejection (a `4xx` reply), a timeout or a lost connection is retried later.
+- Bounces the server reports later, by email to the sender, do not reach LibreOutbox.
+
+Opens and clicks are always tracked by LibreOutbox, as the workspace's [tracking](/monitoring/tracking/)
+settings say.
+
+## Good to know
+
+- **Certificates are verified.** A self-signed certificate, or a host name that does not match it,
+  fails with `SMTP_TLS_FAILED`. So does a server that does not offer `STARTTLS` when you chose it.
+- **Use `NONE` only for local test inboxes**: it sends the password and email unencrypted.
+- **Private addresses** may be refused. If the host resolves to a private network and your server
+  blocks those, sending fails with `SMTP_DESTINATION_FORBIDDEN`. See [Security](/self-hosting/security/).
+- **Connections are reused.** LibreOutbox keeps a few sessions open per provider and sends over them
+  in parallel. If your server limits sessions, your administrator can tune this in the
+  [configuration](/self-hosting/configuration/#providers).
+
+A failed test names the cause, such as `SMTP_AUTHENTICATION_FAILED` for wrong credentials or
+`SMTP_CONNECTION_FAILED` for a wrong host or port.
+
+## Next steps
+
+<Cards>
+  <Card title="Set up a provider" href="/guides/set-up-a-provider/">
+    Add, test and choose your default provider.
+  </Card>
+  <Card title="Brevo" href="/concepts/providers/brevo/">
+    A provider type with full delivery feedback.
+  </Card>
+</Cards>
