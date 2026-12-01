@@ -1,0 +1,33 @@
+# dependencies
+/node_modules
+
+# generated
+/.next/
+/.source/
+/out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Cloudflare tooling (local state and secrets)
+/.wrangler/
+.dev.vars*
+
+# env files and secrets
+.env*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+
+# logs
+*.log
+npm-debug.log*
+
+# editors, operating systems and local agent settings
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.claude/settings.local.json

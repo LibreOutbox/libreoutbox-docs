@@ -1,0 +1,63 @@
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+@import "fumadocs-openapi/css/preset.css";
+
+/*
+ * Theme: the neutral preset with one restrained accent, the indigo of the LibreOutbox logo.
+ * Only the primary colour and the ring change; surfaces stay neutral.
+ */
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --color-fd-primary: hsl(226, 70%, 50%);
+  --color-fd-primary-foreground: hsl(0, 0%, 100%);
+  --color-fd-ring: hsl(226, 70%, 55%);
+}
+
+.dark {
+  --color-fd-background: hsl(225, 14%, 5%);
+  --color-fd-card: hsl(225, 12%, 8%);
+  --color-fd-popover: hsl(225, 12%, 9%);
+  --color-fd-secondary: hsl(225, 10%, 12%);
+  --color-fd-muted: hsl(225, 10%, 12%);
+  --color-fd-primary: hsl(226, 90%, 74%);
+  --color-fd-primary-foreground: hsl(226, 40%, 10%);
+  --color-fd-ring: hsl(226, 80%, 70%);
+}
+
+:root {
+  --fd-layout-width: 1440px;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+html > body[data-scroll-locked] {
+  margin-right: 0px !important;
+  --removed-body-scroll-bar-size: 0px !important;
+}
+
+/* Mermaid diagrams: centred, never wider than the column. */
+.mermaid-diagram svg {
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+
+/*
+ * The sidebar footer (src/components/sidebar-footer.tsx) holds the llms.txt and community links.
+ * Fumadocs hides its footer row on large screens, where the icon links live in the navigation bar;
+ * keep the row visible and give the links a line of their own above the icon buttons.
+ */
+div:has(> .sidebar-links) {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.sidebar-links {
+  flex-basis: 100%;
+  order: -1;
+}
