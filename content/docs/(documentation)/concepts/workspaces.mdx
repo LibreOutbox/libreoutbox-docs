@@ -1,0 +1,64 @@
+---
+title: Workspaces
+description: Isolated spaces for each product, with their own data, providers, members and roles.
+icon: Building
+---
+
+Contacts, templates, campaigns, sequences, providers, API keys and statistics all belong to one
+workspace, and nothing is shared between workspaces. So one installation can serve several products,
+brands or environments safely.
+
+For example, use one workspace per product, and a `staging` workspace to keep test contacts and test
+sends away from your real data.
+
+## Members
+
+The people who work in a workspace are its members, and each has a [role](/concepts/users/roles-and-permissions/)
+that decides what they can do there. Any [user](/concepts/users/) can create a workspace and becomes its owner.
+
+To invite someone:
+
+1. Open **Settings → Members** and invite a person by email address and role.
+2. Copy the invitation link. It is shown only once, so share it right away.
+3. The person opens the link in the web UI, signs in or creates an account, and joins.
+
+Invitations expire after a while, and you can revoke one that has not been accepted. Members can
+leave a workspace, and owners and admins can remove members or change their role.
+
+## Isolation
+
+- Every request works in exactly one workspace. A resource of another workspace is simply not found.
+- [API keys](/rest-api/) belong to one workspace. [AI assistants](/mcp/) use only the workspaces
+  their user picked, and owners and admins can remove their workspace from any of them.
+- Email addresses, suppressions and statistics are kept per workspace.
+
+## Email links
+
+Unsubscribe links, open and click tracking and the feedback URL of a provider point to your
+LibreOutbox server by default. Owners can point them at addresses of their own under
+**Settings → Email links**, so the emails of `example1.com` carry links on `example1.com`, and those
+of `example2.com` on theirs, from one installation.
+
+Whatever answers these addresses, such as your own app, passes each request on to LibreOutbox.
+[Production deployment](/self-hosting/production/#email-links-through-your-own-app) describes
+what it must forward.
+
+## Audit log
+
+Owners and admins see important changes under **Settings → Audit log**: published templates and
+sequences, campaign launches, provider and webhook changes, email links, API keys, invitations and
+member changes, deleted contacts, suppressions, and AI assistants being connected or disconnected.
+
+Each entry names who acted: a member by name and email, an API key by its name and prefix, an AI
+assistant as the member via the app (such as "Ada via Claude"), or **System** for automatic changes.
+
+## Next steps
+
+<Cards>
+  <Card title="Roles and permissions" href="/concepts/users/roles-and-permissions/">
+    What each role can do.
+  </Card>
+  <Card title="Providers" href="/concepts/providers/">
+    Add the accounts that deliver your email.
+  </Card>
+</Cards>

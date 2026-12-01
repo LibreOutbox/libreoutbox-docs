@@ -1,0 +1,65 @@
+---
+title: Marketing emails
+description: Newsletters, announcements and offers, sent to an audience as a paced and guarded campaign.
+icon: Megaphone
+---
+
+Marketing email only reaches contacts who are subscribed to it, and it always carries an unsubscribe
+link.
+
+You send marketing email with a **campaign**: one published marketing [template](/concepts/templates/) sent to
+every eligible contact of one [audience](/concepts/audiences/). To email people when they do something, use a
+[sequence](/concepts/sequences/) instead.
+
+## Unsubscribe links
+
+A marketing template must contain `{{unsubscribeUrl}}`, directly or through its
+[layout](/concepts/templates/layouts/); the editor tells you when it is missing. LibreOutbox also adds the
+headers that let mail apps show their own one-click unsubscribe button. See
+[suppressions](/concepts/suppressions/).
+
+## Create and test a campaign
+
+Open **Campaigns** and choose **New campaign**. Pick the **Template** and the **Audience**, and
+optionally the provider to send through and **Template data** (JSON) for every email.
+
+Use **Send test** to send the campaign to your own addresses first. Test sends are never tracked and
+never count in the report.
+
+## Launch
+
+Choose **Launch**, then **Send now** or **Schedule for later**. The dialog shows how many contacts
+will receive the campaign and asks you to type that number to confirm. If the audience changed in the
+meantime, LibreOutbox asks you to check the new number, so you never email the wrong group.
+
+A launched campaign keeps the template version and the rule it launched with. A contact who
+unsubscribes while it is sending does not receive it.
+
+## Pacing and guardrails
+
+- **Max sends per minute** spreads a large send over time, which protects your sender reputation.
+- **Guardrails** pause the campaign automatically when too many emails bounce or recipients
+  complain, so you can review it before more email goes out.
+
+You can pause, resume or cancel a campaign at any time. Emails already handed to your provider still
+go out.
+
+## Report
+
+The campaign page shows how many emails were sent, delivered, opened and clicked, how many bounced or
+caused complaints, and who unsubscribed. **Recipients** lists each contact's status, including those
+skipped and why.
+
+## Next steps
+
+<Cards>
+  <Card title="Send a campaign" href="/guides/send-a-campaign/">
+    Your first campaign, step by step.
+  </Card>
+  <Card title="Tracking" href="/monitoring/tracking/">
+    How opens and clicks are counted.
+  </Card>
+  <Card title="Campaigns API" href="/api-reference/campaigns/">
+    Create and launch campaigns from code.
+  </Card>
+</Cards>

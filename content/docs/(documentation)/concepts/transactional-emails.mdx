@@ -1,0 +1,77 @@
+---
+title: Transactional emails
+description: Receipts, password resets and alerts that people need because of something they did.
+icon: Send
+---
+
+Your app sends a transactional email with a single call to the [REST API](/rest-api/), naming a published
+transactional [template](/concepts/templates/) and the recipient:
+
+```sh
+curl -X POST http://localhost:8080/api/v1/messages \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "template": "order-receipt",
+    "to": { "email": "ada@example.com" },
+    "data": { "orderNumber": "A-17" },
+    "idempotencyKey": "order-17-receipt"
+  }'
+```
+
+[Sequences](/concepts/sequences/) can send transactional templates too, for example a reminder after a
+sign-up.
+
+## How an email is sent
+
+<Steps>
+  <Step>
+    **Accepted.** LibreOutbox checks the recipient, stores the email and answers right away with the
+    status `QUEUED`.
+  </Step>
+  <Step>
+    **Rendered and handed over.** In the background, LibreOutbox fills in the template and hands the
+    email to your [provider](/concepts/providers/).
+  </Step>
+  <Step>
+    **Followed up.** As your provider reports back, the email collects events such as delivered,
+    opened or bounced.
+  </Step>
+</Steps>
+
+If your provider is briefly unavailable, LibreOutbox retries on its own, so an outage delays email
+instead of losing it. Sending the same `idempotencyKey` again never sends a second email, so your app
+can retry safely.
+
+## Transactional or marketing
+
+Every template has a category, and LibreOutbox applies the matching rules for you:
+
+|                               | Transactional | Marketing                 |
+| ----------------------------- | ------------- | ------------------------- |
+| Sent to unsubscribed contacts | Yes           | No                        |
+| Sent to suppressed addresses  | No            | No                        |
+| Needs an unsubscribe link     | No            | Yes                       |
+| Open and click tracking       | Opens only    | Opens and clicks          |
+| Delivery order                | First         | After transactional email |
+| Usable in campaigns           | No            | Yes                       |
+
+Because transactional email always goes first, a large campaign never delays a password reset.
+
+Tracking follows the workspace's [tracking settings](/monitoring/tracking/#opens-and-clicks). To change it for
+one email, add `"tracking": { "opens": false, "clicks": true }` to the request; leave clicks off for
+emails with one-time links, such as password resets.
+
+## Next steps
+
+<Cards>
+  <Card title="Send your first transactional email" href="/guides/send-transactional-email/">
+    From template to inbox, step by step.
+  </Card>
+  <Card title="Sent emails" href="/monitoring/sent-emails/">
+    Find an email and follow its delivery.
+  </Card>
+  <Card title="Messages API" href="/api-reference/messages/">
+    Every field of the send request.
+  </Card>
+</Cards>

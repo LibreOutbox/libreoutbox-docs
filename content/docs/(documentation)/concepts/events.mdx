@@ -1,0 +1,58 @@
+---
+title: Events
+description: Things your contacts do, such as signing up or placing an order, recorded so sequences can react.
+icon: Zap
+---
+
+An event has a name, such as `user.signed_up` or `trial.ending`, the [contact](/concepts/contacts/) it
+belongs to, and optional data, such as an order total. Recording an event never sends email by
+itself: it starts or resumes [sequences](/concepts/sequences/), and it appears in the contact's activity.
+
+## Record an event
+
+Your app sends events to the API with an [API key](/rest-api/):
+
+```sh
+curl -X POST http://localhost:8080/api/v1/events \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "order.completed",
+    "contact": { "email": "ada@example.com" },
+    "data": { "total": 49.90 },
+    "eventId": "order-1042"
+  }'
+```
+
+- **New people become contacts.** An event for an unknown email address creates the contact.
+- **Retries are safe.** With an `eventId` from your own system, the same event is recorded once.
+- **Follow-ups find the right run.** A correlation key, such as an order number, resumes only the
+  run that waits for that order.
+
+## What happens next
+
+When LibreOutbox records an event, every active sequence triggered by that event name starts a run
+for the contact, and every run of that contact that waits for the event moves on.
+
+## Events LibreOutbox records
+
+LibreOutbox records its own events too, such as `contact.created`, `email.delivered`,
+`email.bounced`, `email.opened`, `email.clicked` and `email.unsubscribed`. Use them as sequence
+triggers or waits, for example to follow up when someone clicks a link. Names that start with
+`email.`, `contact.` or `system.` are reserved for these.
+
+All events of a workspace are listed under **Events**.
+
+## Next steps
+
+<Cards>
+  <Card title="Sequences" href="/concepts/sequences/">
+    Start and resume automations with events.
+  </Card>
+  <Card title="Build an onboarding sequence" href="/guides/onboarding-sequence/">
+    React to a sign-up event step by step.
+  </Card>
+  <Card title="Events API" href="/api-reference/events/">
+    Every field of the events endpoint.
+  </Card>
+</Cards>

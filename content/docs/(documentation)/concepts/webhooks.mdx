@@ -1,0 +1,60 @@
+---
+title: Webhooks
+description: Let sequences call your own systems with signed HTTP requests.
+icon: Webhook
+---
+
+You add a **Webhook** step to a [sequence](/concepts/sequences/). When a contact reaches it, LibreOutbox sends
+an HTTP request to an address you registered, with details about the sequence, the contact and the
+event.
+
+Use it to tell your CRM that someone finished onboarding, or to ask your billing system to start a
+trial.
+
+## Webhook endpoints
+
+You register the addresses LibreOutbox may call as _webhook endpoints_ under **Settings → Webhooks**.
+Each endpoint has a **key** such as `crm` that steps refer to, a **name**, an **HTTPS URL** and an
+optional, write-only **signing secret**.
+
+Sequences name endpoints by key, never by URL, so they can only call endpoints that a workspace
+administrator registered.
+
+## What your system receives
+
+A JSON body that identifies the sequence, the run, the contact and the event:
+
+```json
+{
+  "sequence": { "id": "0193f4a1-7c2e-7d43-9a1b-5e6f7a8b9c0d", "key": "onboarding" },
+  "run": { "id": "0193f4a2-1b2c-7d3e-8f40-516273849a0b" },
+  "contact": { "id": "0193f4a0-aa11-7b22-8c33-d44e55f66a77", "email": "ada@example.com" },
+  "event": { "name": "user.signed_up", "data": { "plan": "pro" } }
+}
+```
+
+With a signing secret, every request carries a signature that proves it came from your workspace.
+Each call also has a delivery ID that stays the same across retries, so you can ignore repeats.
+
+## Retries
+
+A `2xx` answer counts as success and the run continues. Timeouts, server errors and rate limits are
+retried a few times over several minutes. If every attempt fails, the run takes the step's **failed**
+branch, so the sequence can handle the problem.
+
+<Callout>
+  To react to deliveries, opens or bounces, trigger a sequence with an `email.*`
+  [event](/concepts/events/) and add a **Webhook** step. Every call stays visible in the run's
+  history.
+</Callout>
+
+## Next steps
+
+<Cards>
+  <Card title="Receive webhooks" href="/guides/receive-webhooks/">
+    Verify signatures and handle retries.
+  </Card>
+  <Card title="Webhook endpoints API" href="/api-reference/webhook-endpoints/">
+    Manage endpoints from code.
+  </Card>
+</Cards>

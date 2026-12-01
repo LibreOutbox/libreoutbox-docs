@@ -1,0 +1,65 @@
+---
+title: Concepts
+description: The building blocks of LibreOutbox, and how they fit together.
+icon: Lightbulb
+---
+
+Everything lives in a workspace. Contacts are the people you email, templates hold what you send,
+and providers deliver it. Transactional emails, campaigns and sequences decide when an email goes
+out.
+
+## People and workspaces
+
+<Cards>
+  <Card icon={<Users />} title="Users" href="/concepts/users/">
+    Who signs in, and what each role can do.
+  </Card>
+  <Card icon={<Building />} title="Workspaces" href="/concepts/workspaces/">
+    One isolated space per product, with its own members.
+  </Card>
+</Cards>
+
+## Who you email
+
+<Cards>
+  <Card icon={<Contact />} title="Contacts" href="/concepts/contacts/">
+    The people you email, with your own attributes.
+  </Card>
+  <Card icon={<UsersRound />} title="Audiences" href="/concepts/audiences/">
+    Rules that select contacts and stay up to date.
+  </Card>
+  <Card icon={<Ban />} title="Suppressions" href="/concepts/suppressions/">
+    Addresses that bounce, complain or opt out.
+  </Card>
+</Cards>
+
+## What you send
+
+<Cards>
+  <Card icon={<LayoutTemplate />} title="Templates" href="/concepts/templates/">
+    Your emails, with layouts, partials and a live preview.
+  </Card>
+  <Card icon={<Send />} title="Transactional emails" href="/concepts/transactional-emails/">
+    Receipts, sign-in links and alerts, one API call each.
+  </Card>
+  <Card icon={<Megaphone />} title="Marketing emails" href="/concepts/marketing-emails/">
+    Campaigns to an audience, paced and guarded.
+  </Card>
+</Cards>
+
+## Delivery and automation
+
+<Cards>
+  <Card icon={<Plug />} title="Providers" href="/concepts/providers/">
+    The email services that deliver your email.
+  </Card>
+  <Card icon={<Workflow />} title="Sequences" href="/concepts/sequences/">
+    Emails, waits and conditions, triggered by events.
+  </Card>
+  <Card icon={<Zap />} title="Events" href="/concepts/events/">
+    What your contacts do, recorded by your app.
+  </Card>
+  <Card icon={<Webhook />} title="Webhooks" href="/concepts/webhooks/">
+    Let a sequence call your own systems.
+  </Card>
+</Cards>

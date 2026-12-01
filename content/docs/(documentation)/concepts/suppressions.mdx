@@ -1,0 +1,56 @@
+---
+title: Suppressions
+description: Block addresses that bounce or complain, and stop marketing email to contacts who opt out.
+icon: Ban
+---
+
+A **suppression** protects your sender reputation. An **unsubscribe** respects a person's choice.
+LibreOutbox applies both for you.
+
+|            | Suppression                      | Unsubscribe          |
+| ---------- | -------------------------------- | -------------------- |
+| Applies to | An email address                 | A contact            |
+| Blocks     | Every email                      | Marketing email only |
+| Set by     | Bounces, spam complaints, or you | The contact          |
+
+## Suppressions
+
+An address is suppressed when the mailbox does not exist, keeps bouncing, or its owner reports your
+email as spam. Sending there anyway hurts your reputation with mailbox providers, so LibreOutbox
+blocks every kind of email to it.
+
+Suppressions come from provider feedback, or you add one yourself under **Suppressions** with
+**Suppress an address**. Each workspace keeps its own list.
+
+If a suppression was a mistake, for example a full mailbox that works again, remove it. The address
+can receive email again. A contact who complained stays unsubscribed from marketing.
+
+## Unsubscribes
+
+Every marketing email carries an unsubscribe link and the headers that let mail apps show their own
+unsubscribe button. A contact can unsubscribe in three ways:
+
+- **The link** opens a page on your LibreOutbox server that asks them to confirm, so link scanners
+  never unsubscribe anyone by accident.
+- **One-click unsubscribe** in their mail app works without a page.
+- **Provider feedback**, from providers that report unsubscribes.
+
+An unsubscribed contact still receives transactional email. Unsubscribes are recorded as
+[events](/concepts/events/), so a [sequence](/concepts/sequences/) can react to them. You can also change a contact's
+**Marketing subscription** yourself, for example from your own preference centre.
+
+<Callout title="A contact receives nothing?">
+  Check the **Suppressions** list. A suppression you added by hand blocks email without changing the
+  contact's status.
+</Callout>
+
+## Next steps
+
+<Cards>
+  <Card title="Marketing emails" href="/concepts/marketing-emails/">
+    Which rules apply to marketing email.
+  </Card>
+  <Card title="Providers" href="/concepts/providers/">
+    How bounces and complaints come back from your provider.
+  </Card>
+</Cards>
