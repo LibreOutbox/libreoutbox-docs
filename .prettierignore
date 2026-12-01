@@ -1,0 +1,7 @@
+.next/
+.source/
+out/
+node_modules/
+package-lock.json
+openapi/
+next-env.d.ts
