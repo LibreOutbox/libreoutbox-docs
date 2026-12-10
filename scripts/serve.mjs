@@ -1,13 +1,19 @@
 // Serves the static build in out/ on http://localhost:3000, like a plain static host would:
-// directories answer with their index.html, missing files with 404.html. No dependencies.
+// directories answer with their index.html, missing files with 404.html. Every response carries the
+// headers of the /* rule in out/_headers, so the preview enforces the production Content Security
+// Policy. No dependencies.
 import { createReadStream } from "node:fs";
-import { stat } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
+import { globalHeaders } from "./check-headers.mjs";
 
 const ROOT = join(import.meta.dirname, "..", "out");
 const PORT = Number(process.env.PORT ?? 3000);
 const HOST = process.env.HOST ?? "127.0.0.1";
+const HEADERS = Object.fromEntries(
+  globalHeaders(await readFile(join(ROOT, "_headers"), "utf8").catch(() => "")),
+);
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -59,7 +65,7 @@ createServer(async (request, response) => {
     const directory = await resolveFile(`${pathname}/`);
 
     if (directory) {
-      response.writeHead(308, { Location: `${pathname}/` }).end();
+      response.writeHead(308, { ...HEADERS, Location: `${pathname}/` }).end();
 
       return;
     }
@@ -69,6 +75,7 @@ createServer(async (request, response) => {
   const status = file.endsWith(`${sep}404.html`) && pathname !== "/404.html" ? 404 : 200;
 
   response.writeHead(status, {
+    ...HEADERS,
     "Content-Type": TYPES[extname(file)] ?? "application/octet-stream",
   });
   createReadStream(file).pipe(response);

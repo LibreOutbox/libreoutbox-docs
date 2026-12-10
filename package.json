@@ -20,8 +20,9 @@
     "format:check": "prettier --check .",
     "typecheck": "next typegen && tsc --noEmit",
     "check:links": "node scripts/check-links.mjs",
+    "check:headers": "node scripts/check-headers.mjs",
     "sync:openapi": "node scripts/sync-openapi.mjs",
-    "check": "npm run format:check && npm run lint:content && npm run lint && npm run typecheck && npm run build && npm run check:links"
+    "check": "npm run format:check && npm run lint:content && npm run lint && npm run typecheck && npm run build && npm run check:links && npm run check:headers"
   },
   "dependencies": {
     "fumadocs-core": "16.19.7",
