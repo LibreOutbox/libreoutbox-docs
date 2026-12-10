@@ -41,7 +41,8 @@ hardcoding these URLs. `to` is a community link (`website`, `github`, `discord`)
 server repository (`discussions`, `issues`, `security`); `path` appends a path. Keep the whole element
 on one line inside its sentence: MDX turns a tag that starts a line into a block of its own, which
 splits the sentence into separate paragraphs (`lint:content` reports it). The site is fully static: do not add
-routes that need a running server, middleware, or deploy configuration for a specific host.
+routes that need a running server or middleware. The only host-specific file is `public/_headers`
+(response headers in the Cloudflare Pages format; other static hosts ignore it).
 
 ## Project layout
 
@@ -375,6 +376,9 @@ most weight, so make them specific.
 - No secrets in examples, ever. Write-only settings are described as write-only.
 - Document secure defaults first; describe how to weaken a default only together with its risk.
 - Keep `/internal` endpoints described as internal-network only.
+- `public/_headers` sets the Content Security Policy and the other security headers on every path, and
+  `npm run preview` applies them too. Changes to it, to the workflows in `.github/`, and any new
+  external origin are security changes: explain them in the pull request.
 
 ## Dependencies
 
@@ -397,6 +401,8 @@ most weight, so make them specific.
 5. `build`: the static export with the API pages, search index, OG images, sitemap, redirects and
    LLM files.
 6. `check:links`: `scripts/check-links.mjs` checks every internal link and anchor in `out/`.
+7. `check:headers`: `scripts/check-headers.mjs` checks that the files every deploy needs exist in
+   `out/` and that `public/_headers` sets the security headers on every path.
 
 ## Licences
 
