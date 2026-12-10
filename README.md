@@ -5,7 +5,8 @@ yourself. It is a static site built with [Fumadocs](https://fumadocs.dev) and Ne
 
 ## Local development
 
-You need Node.js 26 (see `.nvmrc`) and npm 11.
+You need Node.js 26 (see `.nvmrc`), npm 11 and Git (the build reads the date of each page's last
+commit).
 
 ```sh
 npm ci          # install the pinned dependencies
@@ -13,8 +14,6 @@ npm run dev     # start the dev server on http://localhost:3000
 npm run build   # build the static site into out/
 npm run check   # the full quality gate
 ```
-
-Read [AGENTS.md](AGENTS.md) before you contribute.
 
 ## Build settings
 
@@ -35,6 +34,13 @@ links point to the `libreoutbox-docs` repository of the GitHub organisation.
 ```sh
 SITE_URL=https://docs.example.org NEXT_PUBLIC_DISCORD_URL=https://discord.gg/YOUR_INVITE npm run build
 ```
+
+## Contributing
+
+Contributions are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md), which
+holds the information architecture, the writing rules and the conventions. We follow the
+[Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in
+[SECURITY.md](SECURITY.md); for help, see [SUPPORT.md](SUPPORT.md).
 
 ## Licences
 
