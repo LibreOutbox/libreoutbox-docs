@@ -35,9 +35,9 @@ The documentation is not versioned: the site deployed at <https://docs.libreoutb
 
 Reports about script injection or anything that bypasses the Content Security Policy, missing or
 weak security headers, documented commands or settings that are insecure, content that could be
-tampered with, the build and deployment pipeline (GitHub Actions, dependencies, Cloudflare Pages),
-and anything that would let someone serve content under `docs.libreoutbox.com` are especially
-welcome.
+tampered with, the build and deployment pipeline (GitHub Actions, dependencies, the deploy script,
+Cloudflare Pages), and anything that would let someone serve content under
+`docs.libreoutbox.com` are especially welcome.
 
 Out of scope: findings that only apply to the `*.pages.dev` addresses without affecting
 `docs.libreoutbox.com`, missing headers that do not lead to an exploitable issue, and reports produced
