@@ -1,0 +1,40 @@
+# Dependency updates wait 7 days after a release (cooldown). Groups take only minor and patch updates;
+# each major update gets its own pull request, so one that is not supported yet does not block the
+# others.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      # The Fumadocs packages are upgraded together (see AGENTS.md).
+      fumadocs:
+        patterns: ["fumadocs-*", "@fumadocs/*"]
+        update-types: ["minor", "patch"]
+      next:
+        patterns:
+          ["next", "eslint-config-next", "react", "react-dom", "@types/react", "@types/react-dom"]
+        update-types: ["minor", "patch"]
+      tailwind:
+        patterns: ["tailwindcss", "@tailwindcss/*", "prettier-plugin-tailwindcss"]
+        update-types: ["minor", "patch"]
+      tooling:
+        dependency-type: development
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "build"
+      include: scope
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"

@@ -1,0 +1,7 @@
+# Members of the maintainers team review every change; workflows, security headers and licences in
+# particular.
+* @libreoutbox/maintainers
+/.github/ @libreoutbox/maintainers
+/public/_headers @libreoutbox/maintainers
+/LICENSE @libreoutbox/maintainers
+/legal/ @libreoutbox/maintainers

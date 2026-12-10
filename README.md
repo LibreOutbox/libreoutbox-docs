@@ -1,5 +1,12 @@
 # LibreOutbox Docs
 
+[![CI](https://github.com/LibreOutbox/libreoutbox-docs/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/LibreOutbox/libreoutbox-docs/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/LibreOutbox/libreoutbox-docs/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/LibreOutbox/libreoutbox-docs/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/LibreOutbox/libreoutbox-docs/badge)](https://scorecard.dev/viewer/?uri=github.com/LibreOutbox/libreoutbox-docs)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
+[![Built with Fumadocs](https://img.shields.io/badge/built%20with-Fumadocs-111111)](https://fumadocs.dev)
+[![Discord](https://img.shields.io/badge/chat-Discord-5865F2?logo=discord&logoColor=white)](https://discord.gg/GAKrpYvFgD)
+
 The documentation portal for LibreOutbox, the free and open-source email delivery platform you host
 yourself. It is a static site built with [Fumadocs](https://fumadocs.dev) and Next.js.
 
