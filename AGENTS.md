@@ -404,6 +404,16 @@ most weight, so make them specific.
 7. `check:headers`: `scripts/check-headers.mjs` checks that the files every deploy needs exist in
    `out/` and that `public/_headers` sets the security headers on every path.
 
+## Deployment and versioning
+
+- A maintainer deploys `main` to Cloudflare Pages (Direct Upload) when a change should go live.
+  Cloudflare does not build the site, and there are no preview deployments.
+- The documentation is not versioned: no releases, tags or changelog, and `package.json` keeps
+  `"version": "0.0.0"`. A merged pull request is the unit of change.
+- Workflows follow the same rules as the other LibreOutbox repositories: actions pinned to full
+  commit SHAs, `permissions: {}` at the top and the least each job needs, no persisted checkout
+  credentials, `step-security/harden-runner` first in every job, and no secrets.
+
 ## Licences
 
 - The documentation, including its code and its content (text, diagrams and images other than the
@@ -416,7 +426,8 @@ most weight, so make them specific.
 ## Git commits
 
 - Use Conventional Commits (`docs:`, `feat:`, `fix:`, `style:`, `build:`, `chore:`, `ci:`), one
-  logical change per commit, and commit only when `npm run check` passes.
+  logical change per commit, and commit only when `npm run check` passes. Pull requests are
+  squash-merged, so their titles follow the same convention.
 - Do not add `Co-Authored-By` trailers or any other co-author or AI attribution lines.
 - Commit messages, pull request descriptions and code comments are public. Describe what a change
   does and the rule it follows, not how the code could be attacked: do not explain potential attack

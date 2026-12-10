@@ -1,0 +1,23 @@
+name: Documentation problem
+description: A broken page or link, wrong or outdated content, or an accessibility issue on docs.libreoutbox.com.
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **Security problems must not be reported here**; see SECURITY.md.
+  - type: input
+    id: url
+    attributes:
+      label: Page
+      description: The address of the page with the problem.
+      placeholder: https://docs.libreoutbox.com/quickstart/
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What is wrong?
+      description: What the page says or does, and what you expected. For wrong content, the LibreOutbox version you run helps.
+    validations:
+      required: true

@@ -1,0 +1,16 @@
+name: Content request
+description: Suggest a new page, guide or example, or an improvement to an existing one.
+labels: ["enhancement", "triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is missing or unclear?
+      description: What were you trying to do, and what made it hard to find or understand?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What should the documentation say or show, and where would you look for it?
