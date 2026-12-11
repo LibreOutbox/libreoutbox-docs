@@ -26,9 +26,9 @@
     "check": "npm run format:check && npm run lint:content && npm run lint && npm run typecheck && npm run build && npm run check:links && npm run check:headers"
   },
   "dependencies": {
-    "fumadocs-core": "16.19.7",
-    "fumadocs-mdx": "15.6.4",
-    "fumadocs-openapi": "12.6.7",
+    "fumadocs-core": "16.19.10",
+    "fumadocs-mdx": "15.6.5",
+    "fumadocs-openapi": "12.6.10",
     "fumadocs-ui": "npm:@fumadocs/base-ui@16.19.7",
     "geist": "1.9.2",
     "lucide-react": "1.77.0",
