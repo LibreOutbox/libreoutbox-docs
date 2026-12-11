@@ -56,12 +56,16 @@ than the person who created them holds.
 | `workspace:read`, `contacts:read`, `templates:read`, `sequences:read`, `audiences:read`, `campaigns:read`, `messages:read`, `events:read`, `providers:read`, `stats:read` |  yes  |  yes  |  yes   |  yes   |
 | `contacts:write`, `templates:write`, `sequences:write`, `audiences:write`, `campaigns:write`, `messages:send`, `events:write`                                             |  yes  |  yes  |  yes   |   no   |
 | `templates:publish`, `sequences:publish`, `campaigns:launch`                                                                                                              |  yes  |  yes  |  yes   |   no   |
-| `providers:manage`, `webhooks:manage`, `audit:read`                                                                                                                       |  yes  |  yes  |   no   |   no   |
+| `providers:manage`, `webhooks:read`, `webhooks:manage`, `audit:read`                                                                                                      |  yes  |  yes  |   no   |   no   |
 | `api-keys:manage`, `members:manage`                                                                                                                                       |  yes  |  yes  |   no   |   no   |
 | `workspace:manage`, `workspace:delete`                                                                                                                                    |  yes  |  no   |   no   |   no   |
 
 `members:manage`, `api-keys:manage`, `workspace:manage` and `workspace:delete` are for people only:
 an API key or an MCP connection never gets them.
+
+A few operations need two permissions: previewing or test-sending a template for an existing contact
+also needs `contacts:read`, and a campaign test send needs `campaigns:write` and `messages:send`.
+Webhook endpoints (their URLs can contain tokens) are listed with `webhooks:read`.
 
 ## Errors
 

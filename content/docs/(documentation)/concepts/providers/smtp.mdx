@@ -52,8 +52,9 @@ settings say.
 - **Certificates are verified.** A self-signed certificate, or a host name that does not match it,
   fails with `SMTP_TLS_FAILED`. So does a server that does not offer `STARTTLS` when you chose it.
 - **Use `NONE` only for local test inboxes**: it sends the password and email unencrypted.
-- **Private addresses** may be refused. If the host resolves to a private network and your server
-  blocks those, sending fails with `SMTP_DESTINATION_FORBIDDEN`. See [Security](/self-hosting/security/).
+- **Private addresses** are refused by default. If the host resolves to a private network, sending
+  fails with `SMTP_DESTINATION_FORBIDDEN` unless your administrator allows private networks. See
+  [Security](/self-hosting/security/).
 - **Connections are reused.** LibreOutbox keeps a few sessions open per provider and sends over them
   in parallel. If your server limits sessions, your administrator can tune this in the
   [configuration](/self-hosting/configuration/#providers).
