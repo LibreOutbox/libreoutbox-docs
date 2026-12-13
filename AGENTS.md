@@ -391,7 +391,9 @@ most weight, so make them specific.
 - Pin exact versions. Before adding a dependency, check its maintenance, licence and downloads, and
   prefer a Fumadocs feature over a new package.
 - Upgrade the Fumadocs packages together (`fumadocs-core`, `fumadocs-ui`, `fumadocs-mdx`,
-  `fumadocs-openapi`) and read <https://fumadocs.dev/docs/next/upgrade.md> first.
+  `fumadocs-openapi`) and read <https://fumadocs.dev/docs/next/upgrade.md> first. Dependabot skips
+  them: `fumadocs-ui` is an npm alias of `@fumadocs/base-ui` (the openapi package imports
+  `fumadocs-ui`), which Dependabot cannot update, so upgrade them by hand.
 
 ## Quality gate
 
