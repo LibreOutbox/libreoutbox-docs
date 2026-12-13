@@ -11,10 +11,6 @@ updates:
     cooldown:
       default-days: 7
     groups:
-      # The Fumadocs packages are upgraded together (see AGENTS.md).
-      fumadocs:
-        patterns: ["fumadocs-*", "@fumadocs/*"]
-        update-types: ["minor", "patch"]
       next:
         patterns:
           ["next", "eslint-config-next", "react", "react-dom", "@types/react", "@types/react-dom"]
@@ -25,6 +21,12 @@ updates:
       tooling:
         dependency-type: development
         update-types: ["minor", "patch"]
+    # The Fumadocs packages are upgraded by hand, all together (see AGENTS.md): fumadocs-ui is an npm
+    # alias of @fumadocs/base-ui, which Dependabot cannot update, and each release needs the same
+    # fumadocs-core version.
+    ignore:
+      - dependency-name: "fumadocs-*"
+      - dependency-name: "@fumadocs/*"
     commit-message:
       prefix: "build"
       include: scope
