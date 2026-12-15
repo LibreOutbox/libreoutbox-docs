@@ -131,7 +131,11 @@ if (token != null && !FeedbackAuthenticity.hasToken(request, token)) {
 
 It then returns a `FeedbackEvent`, such as `DELIVERED` or `BOUNCED`, for each event that has a
 meaning, with a stable ID (`FeedbackAuthenticity.eventId(...)` when the service has none). It never
-stores anything, calls the network or logs the body.
+stores anything, calls the network or logs the body in `parse`. Override `receive` for network
+verification or subscription handshakes before parsing, as Amazon SES does.
+
+Use `defaultProviderTracking` to opt in by default. Honor `OutboundEmail.trackOpens()` and
+`trackClicks()` independently and skip `internalLink()` matches.
 
 </Step>
 <Step>

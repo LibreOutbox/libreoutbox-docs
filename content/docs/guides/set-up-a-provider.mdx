@@ -6,6 +6,7 @@ icon: Plug
 
 The steps are the same for every [provider type](/concepts/providers/#provider-types); only the settings
 differ. Each provider type's page lists them, with its own tips.
+For Amazon SES, [prepare your AWS account](/self-hosting/amazon-ses/) first.
 
 ## What you need
 
@@ -23,13 +24,13 @@ differ. Each provider type's page lists them, with its own tips.
 
 Open **Providers**, choose **New provider** and pick the provider type. Fill in:
 
-| Field                  | Value                                                                                                                                               |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Name                   | A name for your team, such as `Brevo production`.                                                                                                   |
-| From email             | The sender address of every email sent through this provider.                                                                                       |
-| From name, Reply-to    | Optional. The sender's display name, and the address replies go to.                                                                                 |
-| Rate limit             | Optional. The emails per second your account allows. Empty uses the server default.                                                                 |
-| Provider type settings | The credentials and options of the type, such as [SMTP server](/concepts/providers/smtp/#settings) or [Brevo](/concepts/providers/brevo/#settings). |
+| Field                  | Value                                                                                                                                                                                                    |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name                   | A name for your team, such as `Brevo production`.                                                                                                                                                        |
+| From email             | The sender address of every email sent through this provider.                                                                                                                                            |
+| From name, Reply-to    | Optional. The sender's display name, and the address replies go to.                                                                                                                                      |
+| Rate limit             | Optional. The emails per second your account allows. Empty uses the server default.                                                                                                                      |
+| Provider type settings | The credentials and options of the type, such as [Amazon SES](/concepts/providers/aws-ses/#settings), [SMTP server](/concepts/providers/smtp/#settings) or [Brevo](/concepts/providers/brevo/#settings). |
 
 Choose **Create provider**. Emails above the rate limit wait their turn instead of being rejected.
 

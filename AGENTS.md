@@ -169,8 +169,8 @@ To add a page for a new provider type:
 2. Create `<type>.mdx` (lower case, such as `brevo.mdx`), titled with the display name the web UI
    shows, and add it to `providers/meta.json`. Pick a Lucide icon (register it in `src/lib/icons.ts`).
 3. Use these sections, in this order, and keep the page short:
-   - an opening paragraph: what the service is and when to choose it;
-   - `## What you need`: the account, credentials and sender setup to prepare;
+   - an opening paragraph explaining how LibreOutbox uses the provider and when to choose it;
+   - `## Prerequisites` with bullets for the account, credentials and sender setup to prepare;
    - `## Settings`: a table with one row per `SettingField`, labelled as in the web UI, marking
      optional and write-only settings;
    - `## Set it up`: `<Steps>` from **New provider** to **Send test**;
@@ -254,7 +254,7 @@ Use exactly one name per object, on every page:
 | member, role, permission             | A user in a workspace, their Owner/Admin/Editor/Viewer role, and what it grants. | seat                                                 |
 | scope                                | A permission given to an API key or an AI assistant.                             |                                                      |
 | provider                             | A configured email delivery account in a workspace, such as an SMTP server.      | connection, integration, email service               |
-| provider type                        | The kind of provider: SMTP server, Brevo, console.                               | provider (for the kind)                              |
+| provider type                        | The kind of provider: SMTP server, Amazon SES, Brevo, console.                   | provider (for the kind)                              |
 | contact, attribute                   | A person you email, and your custom data on them.                                | subscriber, recipient (for the record), custom field |
 | audience                             | A saved rule that selects contacts.                                              | segment, list                                        |
 | template, layout, partial, helper    | Email content, its shared frame, a reusable snippet, a Handlebars function.      |                                                      |
@@ -365,7 +365,7 @@ most weight, so make them specific.
 - Do not recommend specific hosting, cloud, orchestration, observability, database-as-a-service or
   infrastructure products. Describe requirements generically (a PostgreSQL database, a reverse proxy
   that terminates TLS, an OpenTelemetry collector, a container runtime).
-- Name email services only where they are actual provider types: SMTP and Brevo, and the console
+- Name email services only where they are actual provider types: SMTP, Amazon SES and Brevo, and the console
   provider type for local development only. Each has its page under `/concepts/providers/`. The
   Introduction makes the case against lock-in without naming any vendor.
 - The trial stack (the server repository's root `compose.yaml`) includes a local test inbox; it is

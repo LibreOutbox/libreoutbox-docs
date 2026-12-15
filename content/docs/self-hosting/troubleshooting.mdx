@@ -108,9 +108,20 @@ network and `LIBREOUTBOX_NETWORK_ALLOWPRIVATENETWORKS=false`, the server refuses
 ### Provider webhook calls are rejected
 
 - `404`: the webhook URL is outdated. Issue a new one for the provider and update it at the provider.
-- `401 UNAUTHENTICATED`: the provider's own token (for Brevo, the `webhookToken`) does not match.
-- `429 RATE_LIMITED`: more than `libreoutbox.feedback.requests-per-minute` calls per provider and
-  node. The provider retries later.
+- `401 UNAUTHENTICATED`: check the provider token (Brevo) or topic ARN and signature version (SNS).
+- `429 RATE_LIMITED`: calls exceed `libreoutbox.feedback.requests-per-minute` for this provider
+  on this API node.
+- `503 SERVICE_UNAVAILABLE`: LibreOutbox temporarily cannot verify the notification.
+
+For Amazon SES, use SNS signature version 2, turn off raw message delivery, and see
+[the setup checks](/self-hosting/amazon-ses/#send-your-first-email).
+
+Size the limit for peak traffic on each API node. The default is 1,200 calls per minute per provider.
+At 100 deliveries per second on one node, allow 6,000 calls per minute plus engagement, delays and
+retries. SNS retries `429` and `5xx` responses up to three times, 20 seconds apart by default.
+Set a longer retry policy, a `throttlePolicy` below the limit and a dead-letter queue on the
+subscription, as [Set up Amazon SES](/self-hosting/amazon-ses/#before-you-go-live) shows. Without
+a queue, SNS discards events after the last retry.
 
 ## Webhook endpoints
 

@@ -213,6 +213,9 @@ How the server calls the renderer service.
 | `libreoutbox.providers.smtp.connect-timeout`              | `PT10S`                    | SMTP connect timeout.                                                                 |
 | `libreoutbox.providers.smtp.read-timeout`                 | `PT30S`                    | SMTP read timeout.                                                                    |
 | `libreoutbox.providers.smtp.borrow-timeout`               | `PT30S`                    | How long a send waits for a free SMTP session.                                        |
+| `libreoutbox.providers.aws-ses.concurrency`               | `8`                        | SES requests per node, shared by all SES providers (1 to 64).                         |
+| `libreoutbox.providers.aws-ses.connect-timeout-seconds`   | `5`                        | AWS connection timeout (1 to 30 seconds).                                             |
+| `libreoutbox.providers.aws-ses.request-timeout-seconds`   | `15`                       | AWS API call timeout and SNS certificate read timeout (1 to 60 seconds).              |
 | `libreoutbox.providers.brevo.base-url`                    | `https://api.brevo.com/v3` | Brevo API base URL.                                                                   |
 | `libreoutbox.providers.brevo.connect-timeout`             | `PT5S`                     | Brevo connect timeout.                                                                |
 | `libreoutbox.providers.brevo.read-timeout`                | `PT30S`                    | Brevo read timeout.                                                                   |
