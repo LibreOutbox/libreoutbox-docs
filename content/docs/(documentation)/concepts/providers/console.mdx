@@ -4,18 +4,18 @@ description: A development-only provider type that logs each email instead of se
 icon: SquareTerminal
 ---
 
-Use it to work on your app, templates and sequences without an email account and without emailing
-real people. Each email becomes one line in the server log and counts as sent.
+LibreOutbox includes a console provider for local development. Use it to test your app,
+templates and sequences without sending email to real people. Each email appears in the server
+log and counts as sent.
 
-A server offers it only when its administrator enables it, and the
-web UI marks it **Development only**. Never use it in production: every email "succeeds", but nobody
-receives anything.
+## Prerequisites
 
-## What you need
+- A LibreOutbox server with the [console provider enabled](/self-hosting/configuration/#providers).
+  The local development setup already enables it.
+- Access to the server log to check the result.
 
-- A LibreOutbox server with the console provider type enabled. Your administrator switches it on in
-  the [configuration](/self-hosting/configuration/#providers); the server's local development setup
-  enables it already.
+The web UI marks this provider **Development only**. Never use it in production: every email
+"succeeds", but nobody receives anything.
 
 ## Settings
 

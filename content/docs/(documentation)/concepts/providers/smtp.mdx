@@ -4,11 +4,11 @@ description: Send through any SMTP server or relay.
 icon: Server
 ---
 
-The SMTP provider type works with almost any email service, because nearly all of them accept email
-over SMTP. Use it for your own mail server, a relay in your network, or a service that offers SMTP
-credentials.
+Almost every email service accepts SMTP, so this type works with your own mail server, a relay in
+your network, or any service that hands out SMTP credentials. LibreOutbox tracks opens and clicks
+itself, and learns only about the rejections the server gives while accepting an email.
 
-## What you need
+## Prerequisites
 
 - The server's host name and port, and the security it expects.
 - A user name and password, unless the server accepts email without signing in.
