@@ -77,6 +77,7 @@ src/lib/icons.ts              The Lucide icons the page tree may use
 src/lib/redirects.ts          Published pages that moved, and where they lead
 src/lib/llms.ts               llms.txt, llms-full.txt and the Markdown of each page
 src/lib/shared.ts             Site name, SITE_URL, community links, URL helpers
+src/lib/analytics.ts          Optional Umami analytics, read from the build environment (see Analytics)
 scripts/                      postbuild, link check, content check, OpenAPI sync, static server
 ```
 
@@ -359,6 +360,25 @@ most weight, so make them specific.
   has no `servers`, the copy gets the placeholders `https://api.example.com` and
   `http://localhost:8080`. Review the diff, then update the hand-written pages it affects, and drop
   entries of `src/lib/redirects.ts` that the new tag pages replace.
+
+## Analytics
+
+- The site can count page views with [Umami](https://umami.is), self-hosted by the project. It is
+  off unless both `UMAMI_URL` (the base URL of the Umami proxy) and `UMAMI_WEBSITE_ID` are set
+  when the site is built (`src/lib/analytics.ts`), so forks and local builds send nothing. Setting
+  one without the other fails the build. Production values go in `.env.production`, which git
+  ignores and `npm run deploy` copies into the build. Never commit their values.
+- The Umami proxy serves the tracker at `UMAMI_URL`, and the tracker posts page views to
+  `<UMAMI_URL>/api/send`. It sets no cookies, honours Do Not Track, sends only from the site's own
+  host name and drops URL fragments. It records client-side navigation itself.
+- `scripts/postbuild.mjs` adds the tracker's origin, read from the built page, to `script-src` in
+  `out/_headers`; `connect-src` already allows HTTPS origins. `public/_headers` stays without it,
+  and `npm run check:headers` verifies the result.
+- The analytics origin must expose only what the tracker needs: the script (`GET`) and the
+  collection endpoint (`POST` and CORS preflight from the site's origins), with a small body size
+  and per-client rate limits. Do not point `UMAMI_URL` at a server that exposes the rest of
+  Umami.
+- No custom events, user identification or session replays without a documented decision.
 
 ## Vendor neutrality
 

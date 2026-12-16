@@ -1,5 +1,6 @@
-// Checks the static build in out/: the files every deploy needs exist, and _headers sets the security
-// headers on every path. Run it after `npm run build`.
+// Checks the static build in out/: the files every deploy needs exist, _headers sets the security
+// headers on every path, and the CSP allows the analytics script when the pages load one. Run it
+// after `npm run build`.
 import { access, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -96,6 +97,28 @@ async function main() {
   for (const directive of requiredDirectives) {
     if (!csp.includes(directive)) {
       problems.push(`_headers: the Content-Security-Policy lacks "${directive}"`);
+    }
+  }
+
+  // The analytics script (src/components/analytics.tsx) is in the root layout, so every page has it.
+  const home = await readFile(join(OUT, "index.html"), "utf8").catch(() => "");
+  const tracker = /<script[^>]*\ssrc="(https?:[^"]+)"[^>]*\sdata-host-url="([^"]+)"/.exec(home);
+
+  if (tracker?.[1] && tracker[2]) {
+    const sources = (directive) =>
+      (csp.match(new RegExp(`${directive}([^;]*)`))?.[1] ?? "").trim().split(/\s+/);
+    const allows = (directive, url) => {
+      const allowed = sources(directive);
+
+      return allowed.includes(new URL(url).origin) || allowed.includes(new URL(url).protocol);
+    };
+
+    if (!allows("script-src", tracker[1])) {
+      problems.push(`_headers: script-src does not allow ${new URL(tracker[1]).origin}`);
+    }
+
+    if (!allows("connect-src", tracker[2])) {
+      problems.push(`_headers: connect-src does not allow ${new URL(tracker[2]).origin}`);
     }
   }
 

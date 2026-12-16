@@ -33,6 +33,11 @@ static, so changing one needs a new build):
 | `NEXT_PUBLIC_WEBSITE_URL` | `https://libreoutbox.com`        | The project website, linked from the navigation bar, the sidebar and some pages.           |
 | `NEXT_PUBLIC_GITHUB_URL`  | `https://github.com/LibreOutbox` | The GitHub organisation: navigation, "Edit on GitHub" links and community links.           |
 | `NEXT_PUBLIC_DISCORD_URL` | `https://discord.gg/GAKrpYvFgD`  | The Discord invite, linked like the website.                                               |
+| `UMAMI_URL`               | (none)                           | With `UMAMI_WEBSITE_ID`, turns on Umami page-view analytics: the Umami proxy's base URL.   |
+| `UMAMI_WEBSITE_ID`        | (none)                           | The website's ID in Umami. Analytics stays off unless both are set (see AGENTS.md).        |
+
+You can also put them in local files, which git ignores (see `.env.example`): `.env.production` for
+production builds, which `npm run deploy` copies into the build, and `.env.local` for development.
 
 A link whose variable is set to an empty value is hidden everywhere, so
 `NEXT_PUBLIC_WEBSITE_URL= npm run build` builds a site without a website link. The "Edit on GitHub"

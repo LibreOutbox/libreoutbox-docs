@@ -5,6 +5,7 @@ import { GeistSans } from "geist/font/sans";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
+import { Analytics } from "@/components/analytics";
 import { Provider } from "@/components/provider";
 import { appDescription, appName, siteUrl } from "@/lib/shared";
 
@@ -42,6 +43,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       className={`${GeistSans.variable} ${GeistMono.variable}`}
       suppressHydrationWarning
     >
+      <head>
+        <Analytics />
+      </head>
       <body className="flex min-h-dvh flex-col">
         <Provider>{children}</Provider>
       </body>
