@@ -36,10 +36,11 @@ Keep these defaults unless you have a specific reason:
 5. **Restrict browser access.** List only your web UI's origin in
    `LIBREOUTBOX_SECURITY_ALLOWEDORIGINS`. Set `LIBREOUTBOX_SECURITY_COOKIEDOMAIN` only when the
    web UI and API are on different subdomains, and then to the narrowest shared parent domain.
-6. **Block private networks when you do not trust everyone who configures providers.** With
-   `LIBREOUTBOX_NETWORK_ALLOWPRIVATENETWORKS=false`, SMTP hosts and webhook URLs cannot reach private,
-   loopback or link-local addresses (such as your database or a cloud metadata endpoint), and
-   webhooks must use HTTPS. Use this for any installation shared by several organisations.
+6. **Keep private networks blocked unless you trust everyone who configures providers.** By
+   default, SMTP hosts and webhook URLs cannot reach private, loopback or link-local addresses (such
+   as your database or a cloud metadata endpoint), and webhooks must use HTTPS. Set
+   `LIBREOUTBOX_NETWORK_ALLOWPRIVATENETWORKS=true` only for an installation that one organisation
+   runs and configures, for example to use an SMTP relay on your own network.
 7. **Isolate the renderer.** Run it on an internal network that only server nodes reach, without
    internet access or a published port. On a shared network, set the same random
    `LIBREOUTBOX_RENDERER_TOKEN` (32 to 512 characters) on the renderer and the server.

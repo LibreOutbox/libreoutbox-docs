@@ -16,11 +16,12 @@ in the web UI, not in your code.
 Each provider type connects one kind of email service. These are available today, and more are on
 the way:
 
-| Provider type                            | What it is                                                     | Delivery feedback                                                |
-| ---------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------- |
-| [SMTP server](/concepts/providers/smtp/) | Any SMTP server or relay.                                      | Only the rejections the server gives while sending.              |
-| [Brevo](/concepts/providers/brevo/)      | Brevo's transactional email API.                               | Deliveries, bounces, complaints, opens, clicks and unsubscribes. |
-| [Console](/concepts/providers/console/)  | Logs each email instead of sending it. Local development only. | None.                                                            |
+| Provider type                              | What it is                                                     | Delivery feedback                                                   |
+| ------------------------------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------- |
+| [SMTP server](/concepts/providers/smtp/)   | Any SMTP server or relay.                                      | Only the rejections the server gives while sending.                 |
+| [Amazon SES](/concepts/providers/aws-ses/) | Amazon SES API with Amazon SNS.                                | Deliveries, delays, bounces, complaints, rejects, opens and clicks. |
+| [Brevo](/concepts/providers/brevo/)        | Brevo's transactional email API.                               | Deliveries, bounces, complaints, opens, clicks and unsubscribes.    |
+| [Console](/concepts/providers/console/)    | Logs each email instead of sending it. Local development only. | None.                                                               |
 
 A workspace can have several providers, for example one for receipts and another for newsletters.
 
@@ -51,9 +52,9 @@ stops working at once.
 
 ## Open and click tracking
 
-LibreOutbox tracks opens and clicks itself by default. If a provider type can track them too, you can
-let the service do it instead, under **Open and click tracking** on the provider. Only one source
-counts, so nothing is counted twice. See [Tracking](/monitoring/tracking/#who-tracks).
+New Amazon SES providers default to Amazon SES tracking. Other types default to LibreOutbox. Choose who tracks
+under **Open and click tracking** when the provider supports both options. Only one source counts.
+See [Tracking](/monitoring/tracking/#who-tracks).
 
 ## Next steps
 

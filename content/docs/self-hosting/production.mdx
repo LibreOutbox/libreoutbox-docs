@@ -139,6 +139,9 @@ Edit `.env`. These are the only settings a typical installation needs:
 | `LIBREOUTBOX_DASHBOARD_URL`   | The public URL of the web UI, such as `https://app.example.com`. Invitation links and the AI assistant consent page point to it. |
 | `LIBREOUTBOX_COOKIE_DOMAIN`   | Their shared parent domain, such as `example.com`.                                                                               |
 
+`.env` also pins the image versions (`LIBREOUTBOX_VERSION`, `LIBREOUTBOX_RENDERER_VERSION` and
+`LIBREOUTBOX_WEB_VERSION`). To upgrade, read the release notes, then change them.
+
 Everything else has a safe default. Every setting is listed in the
 [configuration reference](/self-hosting/configuration/).
 

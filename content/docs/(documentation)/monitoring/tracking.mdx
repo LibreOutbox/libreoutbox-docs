@@ -22,9 +22,9 @@ only the rejections they give while accepting an email.
 ## Opens and clicks
 
 - An **open** is recorded when the mail app loads a tiny invisible image in the email.
-- A **click** is recorded when the reader follows a link, which passes through LibreOutbox first.
+- A **click** is recorded when the reader follows a link, through a tracking redirect.
 
-[Email links](/concepts/workspaces/#email-links) can put both on your domain.
+When LibreOutbox tracks, [email links](/concepts/workspaces/#email-links) can put both on your domain.
 
 Each workspace decides what is tracked, per category:
 
@@ -40,25 +40,24 @@ Previews and test sends are never tracked.
 
 ## Who tracks
 
-Each provider's **Open and click tracking** setting decides. By default LibreOutbox adds the image
-and rewrites the links. Providers that track themselves, such as [Brevo](/concepts/providers/brevo/),
-can do it instead and report it as [delivery feedback](/concepts/providers/#delivery-feedback).
+Choose **Open and click tracking** on the provider. New [Amazon SES](/concepts/providers/aws-ses/)
+providers default to Amazon SES tracking. Other types default to LibreOutbox's pixel and redirects.
 
-Opens and clicks still show in statistics and reports once the feedback webhook is set up, and
-your server needs no [public tracking links](/self-hosting/production/#keep-it-private).
-Only one source counts, so nothing is counted twice.
+With provider tracking, connect [delivery feedback](/concepts/providers/#delivery-feedback) for
+statistics and reports. You can keep [tracking links private](/self-hosting/production/#keep-it-private).
+Only one source counts.
 
 ## What the numbers mean
 
-- **Opens are an estimate.** Many mail apps block images, so real opens are higher than recorded
-  ones. Others, such as Apple Mail with Mail Privacy Protection, load every image on arrival: these
-  _automated_ opens are marked **Privacy proxy** on the message, and campaign reports count only
-  opens by people.
-- **Clicks are more reliable**, though security scanners add a few.
-- Each message counts at most one open, and one click per link.
-- Clicked addresses are stored without their query string, which often carries personal data.
-
-Use opens to compare campaigns, and clicks and your own [events](/concepts/events/) to measure results.
+- **Opens are an estimate.** Apple Mail and Gmail can load images before the recipient reads an
+  email. LibreOutbox labels these prefetches **Privacy proxy** and leaves them out of human opens.
+  Gmail and Yahoo also load images through their proxies when the recipient reads the email; those
+  count as human opens. Cached images hide repeat opens.
+- **Clicks count once per destination in each message.** Opening the same link on a phone and
+  a desktop shows one click. LibreOutbox drops query strings and fragments before comparing
+  links, so `/news?a=1` and `/news?a=2` on the same site count together.
+- A campaign counts each message with a click once, even across several links.
+- **Some clicks are automated.** Security scanners can follow links first.
 
 ## Next steps
 

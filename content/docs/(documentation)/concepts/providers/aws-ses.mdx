@@ -1,0 +1,89 @@
+---
+title: Amazon SES
+description: Send through Amazon SES and receive signed delivery and engagement events through Amazon SNS.
+icon: Cloud
+---
+
+Choose it when you already send from AWS. LibreOutbox sends each email through your configuration
+set, and SNS posts the events to a secret feedback URL.
+
+## Prerequisites
+
+- An AWS account with a verified sender in Amazon SES.
+- One SES configuration set and a dedicated Standard Amazon SNS topic in the same AWS region.
+- An IAM access key ID and secret access key for LibreOutbox.
+- A public HTTPS address where SNS can reach LibreOutbox for delivery feedback.
+
+Check the [Set up Amazon SES in AWS](/self-hosting/amazon-ses/) guide to verify your sender,
+create the AWS resources and connect SNS to LibreOutbox.
+
+## Settings
+
+| Setting           | Value                               |
+| ----------------- | ----------------------------------- |
+| AWS region        | The region of your verified sender. |
+| Access key ID     | IAM access key ID. Write-only.      |
+| Secret access key | Matching secret. Write-only.        |
+| Configuration set | SES configuration set name.         |
+| SNS topic ARN     | Full ARN of the Standard topic.     |
+
+## Set it up
+
+<Steps>
+<Step>
+
+### Add the provider
+
+Choose **New provider** → **Amazon SES**. Enter the sender and settings above. Choose **Create
+provider** and copy the secret feedback URL shown once.
+
+</Step>
+<Step>
+
+### Connect Amazon SNS
+
+[Subscribe the feedback URL](/self-hosting/amazon-ses/#add-the-provider-and-subscribe-sns) in Amazon SNS.
+Check that the subscription shows **Confirmed** in SNS.
+
+</Step>
+<Step>
+
+### Check sending
+
+Choose **Send test** to check acceptance. To verify tracking, send a regular email with tracking
+enabled, open it and click a link. Check **Messages** for the events.
+
+</Step>
+</Steps>
+
+## Delivery feedback
+
+LibreOutbox verifies each SNS signature and confirms the subscription automatically.
+If you issue a new feedback URL, replace the SNS subscription right away.
+
+Before you send at scale, [extend the retry window and add a dead-letter queue](/self-hosting/amazon-ses/#before-you-go-live)
+so you can recover events missed during an outage.
+
+## Good to know
+
+- New Amazon SES providers default to Amazon SES tracking. LibreOutbox passes each email's open and
+  click settings to SES as
+  [per-email settings](https://docs.aws.amazon.com/ses/latest/dg/configuration-overrides.html).
+  Test emails disable both. LibreOutbox handles unsubscribes.
+- For `SES_FORBIDDEN`, **Send test** names the part of the IAM policy SES refused.
+- To rotate keys, replace both fields, choose **Send test**, then deactivate the old key.
+- For `SES_RATE_LIMITED`, check the sending rate in **SES → Account dashboard**.
+- `SES_UNAVAILABLE` covers timeouts. A retry after a timeout may send a duplicate.
+- `SES_QUOTA_EXCEEDED`, `SES_SENDING_PAUSED` and `SES_ACCOUNT_SUSPENDED` are retried, so emails wait
+  instead of failing. Check the daily quota and account status in **SES → Account dashboard**.
+
+## Next steps
+
+<Cards>
+  <Card title="Tracking" href="/monitoring/tracking/">
+    Choose which emails track opens and clicks.
+  </Card>
+  <Card title="Troubleshooting" href="/self-hosting/troubleshooting/">
+    Check feedback delivery and rate limits.
+  </Card>
+</Cards>

@@ -7,6 +7,7 @@
     "index",
     "production",
     "configuration",
+    "amazon-ses",
     "---Operate---",
     "database",
     "security",

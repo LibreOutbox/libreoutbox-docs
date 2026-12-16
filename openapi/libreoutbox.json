@@ -1010,7 +1010,7 @@
           "Templates"
         ],
         "summary": "Send the rendered draft to one address",
-        "description": "Sends synchronously through the workspace's default provider with a [Test] subject prefix. Provider failures are reported with a stable code.",
+        "description": "Sends synchronously through the workspace's default provider with a [Test] subject prefix. Provider failures are reported with a stable code. Rendering for an existing contact (contactId) also requires contacts:read.",
         "operationId": "test",
         "parameters": [
           {
@@ -1226,7 +1226,7 @@
           "Templates"
         ],
         "summary": "Render the draft with sample data",
-        "description": "Renders through the renderer service with the current partials. Show the HTML only in a sandboxed iframe without scripts (sandbox=\"\") and debounce live previews (about 300 ms).",
+        "description": "Renders through the renderer service with the current partials. Show the HTML only in a sandboxed iframe without scripts (sandbox=\"\") and debounce live previews (about 300 ms). Rendering for an existing contact (contactId) also requires contacts:read.",
         "operationId": "preview",
         "parameters": [
           {
@@ -1281,9 +1281,9 @@
             }
           },
           "403": {
-            "description": "Missing permission, workspace or CSRF token",
+            "description": "Missing permission",
             "content": {
-              "application/json": {
+              "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -2591,7 +2591,7 @@
           "Providers"
         ],
         "summary": "Send a test email through a provider",
-        "description": "Sends synchronously and records the outcome. Failures are reported with a stable error code; provider replies are never returned.",
+        "description": "Sends synchronously and records the outcome. Failures are reported with a stable error code; provider replies are never returned. A suppressed address is not sent to (SUPPRESSED_ADDRESS), and test emails are rate limited per workspace.",
         "operationId": "test_1",
         "parameters": [
           {
@@ -2667,6 +2667,16 @@
           },
           "412": {
             "description": "The provider type is not allowed",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many test emails from the workspace (RATE_LIMITED)",
             "content": {
               "*/*": {
                 "schema": {
@@ -2927,6 +2937,16 @@
             "description": "Unexpected error (details are only in the server logs)",
             "content": {
               "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Feedback verification temporarily unavailable",
+            "content": {
+              "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -6203,9 +6223,9 @@
             }
           },
           "403": {
-            "description": "Missing permission, workspace or CSRF token",
+            "description": "Missing permission",
             "content": {
-              "application/json": {
+              "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -10534,7 +10554,7 @@
           "Audiences"
         ],
         "summary": "List the eligible contacts of an audience",
-        "description": "Contacts that match the definition, are subscribed and active, and whose address is not suppressed, in id order. Cursor-paged: evaluation scans contacts after the cursor until the page is full, so no total is returned.",
+        "description": "Contacts that match the definition, are subscribed and active, and whose address is not suppressed, in id order. Cursor-paged: evaluation scans a bounded number of contacts after the cursor, so no total is returned and a page may hold fewer contacts than requested (even none) while a next cursor is still returned. Follow the cursor until there is none.",
         "operationId": "contacts",
         "parameters": [
           {
@@ -12180,7 +12200,7 @@
           "contactId": {
             "type": "string",
             "format": "uuid",
-            "description": "An existing contact to render for, instead of a sample contact"
+            "description": "An existing contact to render for, instead of a sample contact; requires the contacts:read permission"
           }
         },
         "required": [
@@ -12229,7 +12249,7 @@
           "contactId": {
             "type": "string",
             "format": "uuid",
-            "description": "An existing contact to render for, instead of a sample contact"
+            "description": "An existing contact to render for, instead of a sample contact; requires the contacts:read permission"
           }
         }
       },
@@ -13092,7 +13112,7 @@
           },
           "trackingSource": {
             "type": "string",
-            "description": "Who tracks opens and clicks (default LIBREOUTBOX). PROVIDER is only allowed for types with engagementFeedback (Brevo): LibreOutbox then adds no pixel, keeps links unchanged and records the opens and clicks the provider reports; tracking must be enabled in the provider account. With LIBREOUTBOX, opens and clicks the provider reports are ignored; turn the provider's own tracking off to avoid a second pixel and double-redirected links (Brevo offers no per-email switch)",
+            "description": "Who tracks opens and clicks (defaults to defaultTrackingSource of the type). PROVIDER is only allowed for types with engagementFeedback: LibreOutbox then adds no pixel, keeps links unchanged and records the opens and clicks the provider reports; tracking must be enabled in the provider account. With LIBREOUTBOX, opens and clicks the provider reports are ignored. SES applies both switches automatically. Brevo requires account-level configuration.",
             "enum": [
               "LIBREOUTBOX",
               "PROVIDER"
@@ -14911,6 +14931,13 @@
         "type": "object",
         "description": "Changed email link templates. Omitted fields are unchanged; null or an empty string resets a link to its default (linkDefaults). Each template is an absolute https URL (http only for loopback hosts or when the instance allows private networks) of at most 500 printable ASCII characters, without user information or fragment, with {token} exactly once in the path or query; clickTrackingUrl also needs {index} exactly once. No other {...} placeholders. Field error codes: LENGTH, INVALID, INSECURE_URL, PLACEHOLDER_MISSING, PLACEHOLDER_DUPLICATE, PLACEHOLDER_UNKNOWN, PLACEHOLDER_IN_HOST.",
         "properties": {
+          "oneClickUnsubscribeUrl": {
+            "type": "string",
+            "description": "List-Unsubscribe one-click (POST) URL with {token}",
+            "example": "https://links.example.com/one-click-unsubscribe?token={token}",
+            "maxLength": 500,
+            "minLength": 0
+          },
           "unsubscribeUrl": {
             "type": "string",
             "description": "Unsubscribe link of the email body ({{unsubscribeUrl}}) with {token}; unset, it uses oneClickUnsubscribeUrl when that is set",
@@ -14936,13 +14963,6 @@
             "type": "string",
             "description": "Provider delivery feedback webhook URL with {token}, shown when a webhook provider (Brevo) is set up or its URL rotated",
             "example": "https://links.example.com/provider-feedback/{token}",
-            "maxLength": 500,
-            "minLength": 0
-          },
-          "oneClickUnsubscribeUrl": {
-            "type": "string",
-            "description": "List-Unsubscribe one-click (POST) URL with {token}",
-            "example": "https://links.example.com/one-click-unsubscribe?token={token}",
             "maxLength": 500,
             "minLength": 0
           }
@@ -16198,6 +16218,14 @@
             "type": "boolean",
             "description": "Tracks opens and clicks itself and reports them; only then can a provider use trackingSource PROVIDER"
           },
+          "defaultTrackingSource": {
+            "type": "string",
+            "description": "Tracking source used when creating a provider without an explicit choice",
+            "enum": [
+              "LIBREOUTBOX",
+              "PROVIDER"
+            ]
+          },
           "settings": {
             "type": "array",
             "items": {
@@ -16206,6 +16234,7 @@
           }
         },
         "required": [
+          "defaultTrackingSource",
           "deliveryFeedback",
           "developmentOnly",
           "displayName",

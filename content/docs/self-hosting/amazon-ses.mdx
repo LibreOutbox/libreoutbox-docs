@@ -1,0 +1,356 @@
+---
+title: Set up Amazon SES in AWS
+description: Verify a sender, connect Amazon SES to LibreOutbox and use Amazon SNS to report deliveries, bounces, opens and clicks.
+icon: Cloud
+---
+
+Amazon SES sends your emails. Amazon SNS tells LibreOutbox what happened to them.
+You'll connect both services and send yourself an email to check the setup.
+
+## Prerequisites
+
+- Access to the AWS console and your domain's DNS settings.
+- An Owner or Admin role in LibreOutbox.
+- A [public HTTPS route for delivery feedback](/self-hosting/production/#how-to-publish-the-paths).
+  SNS needs to reach it without signing in. The rest of LibreOutbox can stay private.
+
+Use one AWS account and region throughout. The examples use `123456789012`, `eu-central-1` and
+`hello@example.com`. Replace these with your account ID, region and sender address.
+You can keep the name `outbox` for both the configuration set and the topic.
+
+## Connect Amazon SES
+
+<Steps>
+<Step>
+
+### Verify your sender
+
+In **Amazon SES → Identities**, choose **Create identity** for each item you haven't verified yet.
+
+- **Domain** — Enter your domain, keep **Easy DKIM** and create the identity. Under
+  **Authentication**, copy the CNAME records to your DNS provider. Wait for **Verified**.
+- **Email address** — Enter your sender address and follow the link AWS emails you.
+
+If **SES → Account dashboard** shows you're in the sandbox, you can only send to verified
+addresses, so send your test to your verified sender address or another verified recipient. In the
+sandbox, SES also checks the IAM policy against each recipient's identity; the access key step below
+shows what to add.
+
+</Step>
+<Step>
+
+### Create a configuration set
+
+In **SES → Configuration sets**, choose **Create set**, enter `outbox` and save.
+LibreOutbox uses this one set for all emails, even when tracking is off.
+
+</Step>
+<Step>
+
+### Create an SNS topic
+
+In **Amazon SNS → Topics → Create topic**, select **Standard** and name it `outbox`.
+Create the topic and copy its ARN. This is the full identifier starting with `arn:aws:sns:`.
+
+LibreOutbox requires [signature version 2](https://docs.aws.amazon.com/sns/latest/dg/sns-verify-signature-of-message-configure-message-signature.html).
+Open **CloudShell** in the AWS console, substitute your topic ARN and region, and run these
+commands. The last command should print `2`.
+
+```sh
+TOPIC_ARN=arn:aws:sns:eu-central-1:123456789012:outbox
+aws sns set-topic-attributes --region eu-central-1 --topic-arn "$TOPIC_ARN" \
+  --attribute-name SignatureVersion --attribute-value 2
+aws sns get-topic-attributes --region eu-central-1 --topic-arn "$TOPIC_ARN" \
+  --query Attributes.SignatureVersion --output text
+```
+
+On the topic, choose **Edit → Access policy**. Add the statement below to let SES publish events.
+Keep the existing statements and save the policy.
+
+<Accordions>
+<Accordion title="SNS policy statement to add">
+
+Inside the `Statement` list, put a comma after the last object and paste this object before the
+closing `]`. Replace the account ID and region everywhere they appear.
+
+```json
+{
+  "Sid": "AllowSesOutbox",
+  "Effect": "Allow",
+  "Principal": { "Service": "ses.amazonaws.com" },
+  "Action": "sns:Publish",
+  "Resource": "arn:aws:sns:eu-central-1:123456789012:outbox",
+  "Condition": {
+    "StringEquals": {
+      "AWS:SourceAccount": "123456789012",
+      "AWS:SourceArn": "arn:aws:ses:eu-central-1:123456789012:configuration-set/outbox"
+    }
+  }
+}
+```
+
+</Accordion>
+</Accordions>
+
+</Step>
+<Step>
+
+### Choose which events to receive
+
+1. Go back to **SES → Configuration sets → outbox → Event destinations → Add destination**.
+2. Select **Deliveries**, **Delivery delays**, **Hard bounces**, **Complaints**, **Rejects**,
+   **Opens** and **Clicks**. Choose **Next**.
+3. Choose **Amazon SNS**, name the destination `outbox-feedback`, enable event publishing and
+   select your `outbox` topic. Choose **Next → Add destination**.
+
+</Step>
+<Step>
+
+### Create an access key for LibreOutbox
+
+In **IAM → Users → Create user**, enter `libreoutbox-sender`. Leave console access off and
+create the user.
+
+Open the user's **Permissions → Add permissions → Create inline policy**. Choose **JSON**,
+replace the editor contents with the policy below and save it as `LibreOutboxSend`.
+
+<Accordions>
+<Accordion title="IAM policy to paste">
+
+Replace the account ID, region, domain, sender address and names with yours. The first statement
+lets LibreOutbox send only from your sender identities and only through your configuration set.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "ses:SendEmail",
+      "Resource": [
+        "arn:aws:ses:eu-central-1:123456789012:identity/example.com",
+        "arn:aws:ses:eu-central-1:123456789012:identity/hello@example.com",
+        "arn:aws:ses:eu-central-1:123456789012:configuration-set/outbox"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": "ses:ApplyTrackingConfigurationOverrides",
+      "Resource": "*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": "sns:ConfirmSubscription",
+      "Resource": "arn:aws:sns:eu-central-1:123456789012:outbox"
+    }
+  ]
+}
+```
+
+List each sender identity you verified in the first step: the domain, the address, or both.
+While your account is in the sandbox, also add the identity ARN of every verified recipient you send
+to, such as `arn:aws:ses:eu-central-1:123456789012:identity/you@example.org`. Otherwise SES refuses
+the send with `SES_FORBIDDEN`. Remove them once you have production access. Keep `"Resource": "*"`
+for the
+[tracking permission](https://docs.aws.amazon.com/ses/latest/dg/configuration-overrides.html):
+it has no resource of its own. To narrow sending further, see
+[controlling access to SES](https://docs.aws.amazon.com/ses/latest/dg/control-user-access.html).
+
+</Accordion>
+</Accordions>
+
+Open **Security credentials → Access keys → Create access key**. Choose **Application running
+outside AWS**, confirm, and choose **Create access key**.
+Save the access key ID and secret securely. AWS shows the secret only once.
+
+</Step>
+<Step>
+
+### Add the provider and subscribe SNS
+
+In LibreOutbox, choose **Providers → New provider → Amazon SES**. Enter a name and fill in
+the form with the values you just created.
+
+| Field                               | Example or source                              |
+| ----------------------------------- | ---------------------------------------------- |
+| From email                          | `hello@example.com`                            |
+| AWS region                          | `eu-central-1`                                 |
+| Access key ID and Secret access key | The IAM user's key pair                        |
+| Configuration set                   | `outbox` (name only)                           |
+| SNS topic ARN                       | `arn:aws:sns:eu-central-1:123456789012:outbox` |
+| Open and click tracking             | Leave Amazon SES selected                      |
+
+Choose **Create provider** and copy the secret feedback URL. LibreOutbox shows it once.
+
+In **SNS → Topics → outbox → Create subscription**, choose **HTTPS** and paste the URL into
+**Endpoint**. Leave **Enable raw message delivery** unchecked. Choose **Create subscription**.
+
+LibreOutbox confirms automatically. Refresh **Subscriptions** and look for **Confirmed**.
+
+</Step>
+</Steps>
+
+## Send your first email
+
+In LibreOutbox, choose **Send test** on the provider and enter a verified address (in the sandbox,
+one listed in the IAM policy).
+Check your inbox. This tests sending only.
+
+To check tracking, send a [regular transactional email](/guides/send-transactional-email/)
+with a link. Use the SES provider's `providerId` if it isn't the default. Add
+`"tracking": { "opens": true, "clicks": true }` to the request.
+
+Load images and click the link. Open **Messages** in LibreOutbox to see the delivery, open
+and click events.
+
+<Accordions>
+<Accordion title="The subscription is still pending">
+
+Check that SNS can reach the URL over HTTPS, the topic ARN matches and the signature version
+is `2`. Check the IAM policy for `sns:ConfirmSubscription`. If you lost the URL, choose
+**Webhook URL → Issue a new URL** and replace the subscription.
+
+</Accordion>
+<Accordion title="Sending fails with SES_FORBIDDEN">
+
+Choose **Send test** on the provider. The result says which part of the policy SES refused: the
+sender identity, the configuration set, the tracking permission, or another identity.
+Another identity means a recipient while your account is in the sandbox: add its identity ARN to
+the `ses:SendEmail` statement, or request production access.
+
+If the result only says to check the credentials, check that the access key belongs to the IAM
+user with the `LibreOutboxSend` policy and that the region matches.
+
+</Accordion>
+<Accordion title="The email arrived but events are missing">
+
+Check that the event destination is enabled on the configuration set you entered, points to
+the correct topic and includes **Opens** and **Clicks**. Check that the subscription shows
+**Confirmed** and raw message delivery is off.
+
+</Accordion>
+<Accordion title="How can I test bounces and complaints?">
+
+Send regular emails through LibreOutbox to the
+[SES mailbox simulator](https://docs.aws.amazon.com/ses/latest/dg/send-an-email-from-console.html).
+Use a test workspace because LibreOutbox suppresses addresses after hard bounces and complaints.
+
+| Recipient                           | Expected feedback |
+| ----------------------------------- | ----------------- |
+| `success@simulator.amazonses.com`   | Delivery          |
+| `bounce@simulator.amazonses.com`    | Hard bounce       |
+| `complaint@simulator.amazonses.com` | Complaint         |
+
+</Accordion>
+</Accordions>
+
+## Before you go live
+
+<Accordions>
+<Accordion title="Request production access and check your domain">
+
+In **SES → Account dashboard**, choose **View Get set up page → Request production access**
+if you're in the sandbox. Describe how you collect addresses and handle bounces and complaints.
+AWS grants [production access](https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html)
+separately for each region.
+
+Check that DKIM shows **Successful** and your domain passes
+[DMARC](https://docs.aws.amazon.com/ses/latest/dg/send-email-authentication-dmarc.html).
+You can keep the default [MAIL FROM domain](https://docs.aws.amazon.com/ses/latest/dg/mail-from.html).
+
+</Accordion>
+<Accordion title="Give SNS more time to retry">
+
+SNS retries briefly by default: three times, 20 seconds apart. Check
+[feedback capacity](/self-hosting/troubleshooting/#provider-webhook-calls-are-rejected), then give
+SNS a longer retry window and keep it below LibreOutbox's rate limit.
+
+In **SNS → Subscriptions**, copy the confirmed subscription ARN. It has an extra ID after the
+topic name. In CloudShell, save this [delivery policy](https://docs.aws.amazon.com/sns/latest/dg/sns-message-delivery-retries.html)
+as `delivery.json`.
+
+```json
+{
+  "healthyRetryPolicy": {
+    "minDelayTarget": 5,
+    "maxDelayTarget": 60,
+    "numRetries": 50,
+    "numNoDelayRetries": 0,
+    "numMinDelayRetries": 2,
+    "numMaxDelayRetries": 40,
+    "backoffFunction": "exponential"
+  },
+  "throttlePolicy": {
+    "maxReceivesPerSecond": 15
+  }
+}
+```
+
+The retry policy covers about 45 minutes, enough for a restart or a short outage but not a long
+one; the dead-letter queue below catches the rest. `maxReceivesPerSecond` keeps SNS safely below
+LibreOutbox's default limit of 1,200 calls per minute on one API node. Raise both together if you
+run more API nodes or a higher `libreoutbox.feedback.requests-per-minute`.
+
+Run this command with your region and subscription ARN.
+
+```sh
+aws sns set-subscription-attributes --region eu-central-1 \
+  --subscription-arn YOUR_SUBSCRIPTION_ARN \
+  --attribute-name DeliveryPolicy --attribute-value file://delivery.json
+```
+
+</Accordion>
+<Accordion title="Save missed events in a dead-letter queue">
+
+In **Amazon SQS**, create a **Standard** queue named `outbox-failed` in the same account and
+region. Add this statement to the queue's access policy with your account ID and region.
+
+```json
+{
+  "Sid": "AllowOutboxTopic",
+  "Effect": "Allow",
+  "Principal": { "Service": "sns.amazonaws.com" },
+  "Action": "sqs:SendMessage",
+  "Resource": "arn:aws:sqs:eu-central-1:123456789012:outbox-failed",
+  "Condition": {
+    "ArnEquals": { "aws:SourceArn": "arn:aws:sns:eu-central-1:123456789012:outbox" }
+  }
+}
+```
+
+In SNS, edit the subscription. Enable **Redrive policy (dead-letter queue)**, select the queue
+ARN and save. Restrict access because events can contain recipient data, and
+[monitor the queue](https://docs.aws.amazon.com/sns/latest/dg/sns-configure-dead-letter-queue.html).
+
+Each message in the queue is the original signed SNS notification. To recover one, post its body
+unchanged to the feedback URL with `Content-Type: text/plain`. LibreOutbox verifies the signature
+again and skips events it already stored. This works only while the feedback URL is unchanged, so
+replay before you issue a new one, and before the queue's retention period ends. For example, with
+the AWS CLI and `jq`:
+
+```sh
+aws sqs receive-message --queue-url "$DLQ_URL" --max-number-of-messages 1 > message.json
+jq -r '.Messages[0].Body' message.json > body.json
+curl --fail -X POST -H 'Content-Type: text/plain' --data-binary @body.json "$FEEDBACK_URL"
+aws sqs delete-message --queue-url "$DLQ_URL" \
+  --receipt-handle "$(jq -r '.Messages[0].ReceiptHandle' message.json)"
+```
+
+Delete the message only after the `curl` call succeeds.
+
+</Accordion>
+</Accordions>
+
+## Next steps
+
+<Cards>
+  <Card title="Amazon SES" href="/concepts/providers/aws-ses/">
+    Settings, tracking and error codes of the provider type.
+  </Card>
+  <Card
+    title="Troubleshooting"
+    href="/self-hosting/troubleshooting/#provider-webhook-calls-are-rejected"
+  >
+    Check feedback delivery and rate limits.
+  </Card>
+</Cards>
