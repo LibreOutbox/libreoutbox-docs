@@ -104,11 +104,12 @@ from there, so it works over your VPN with nothing published.
 
 Assistants in the cloud are different: custom connectors in Claude (on the web, in the desktop and
 mobile apps) and connectors in ChatGPT connect from the provider's servers, not from your device. To
-use them, also publish `/mcp`, `/.well-known/*` and `/api/oauth/*`, ideally only to the IP ranges
+use them, also publish `/mcp`, `/mcp/*` and `/.well-known/*`, ideally only to the IP ranges
 the provider publishes for its connectors. You still approve each connection on the consent page of
 the web UI over your VPN.
 
 Every assistant, local or in the cloud, uses `<LIBREOUTBOX_PUBLIC_URL>/mcp` as the server address,
+or `LIBREOUTBOX_MCP_URL` when [MCP has its own host](/api-reference/mcp-server/#mcp-on-its-own-host),
 because its access is bound to that address for the whole installation. With split DNS, that
 address works over your VPN as well as for the connectors you allow. Email links do not change
 this: MCP stays on LibreOutbox's own host.
@@ -170,9 +171,9 @@ only, so nothing is reachable from other machines yet.
 
 Use any reverse proxy that terminates TLS. Inside your private network:
 
-- Serve `https://api.example.com` from port 8080. Forward `/api/*`, `/mcp` and `/.well-known/*`,
-  keep the `Authorization` header, set `X-Forwarded-For` and `X-Forwarded-Proto`, and do not buffer
-  `/mcp` responses.
+- Serve `https://api.example.com` from port 8080. Forward `/api/*`, `/mcp`, `/mcp/*` and
+  `/.well-known/*`, keep the `Authorization` header, set `X-Forwarded-For` and
+  `X-Forwarded-Proto`, and do not buffer `/mcp` responses.
 - Serve `https://app.example.com` from port 3000.
 
 If you use features that need requests from the internet, publish only their paths as

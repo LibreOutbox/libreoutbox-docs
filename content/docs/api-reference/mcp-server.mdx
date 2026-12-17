@@ -16,9 +16,10 @@ This reference is for MCP client developers and operators. To connect an assista
 | Protocol    | MCP revision `2025-11-25` and earlier revisions                   |
 | Credentials | OAuth 2.1 access tokens issued by LibreOutbox for this URL only   |
 
+With [MCP on its own host](#mcp-on-its-own-host), the URL is `LIBREOUTBOX_MCP_URL` instead.
 The URL is also the resource identifier that access tokens name as their audience, so the public URL
-must be exactly the origin clients reach. Your reverse proxy must forward `/mcp`, `/api/*` and
-`/.well-known/*` to LibreOutbox (see [Production](/self-hosting/production/)).
+must be exactly the origin clients reach. Your reverse proxy must forward `/mcp`, `/mcp/*` and
+`/.well-known/*` to LibreOutbox, next to `/api/*` (see [Production](/self-hosting/production/)).
 
 API keys, web UI cookies and tokens for any other audience get `401` with a `WWW-Authenticate`
 header that points the client to the discovery document. Access tokens are never accepted on the REST
@@ -28,16 +29,18 @@ API. Browser requests from an `Origin` that is not allowed are refused, to preve
 
 Clients use the OAuth 2.1 authorization code flow with PKCE (`S256` only):
 
-| Endpoint                                        | Purpose                                                             |
-| ----------------------------------------------- | ------------------------------------------------------------------- |
-| `GET /.well-known/oauth-protected-resource/mcp` | Protected resource metadata (RFC 9728), also served without `/mcp`. |
-| `GET /.well-known/oauth-authorization-server`   | Authorization server metadata (RFC 8414).                           |
-| `GET /api/oauth/authorize`                      | Starts an authorization; redirects the browser to the consent page. |
-| `POST /api/oauth/token`                         | Exchanges a code or a refresh token (form-encoded).                 |
-| `POST /api/oauth/revoke`                        | Revokes a token and with it the whole connection (RFC 7009).        |
+| Endpoint                                          | Purpose                                                             |
+| ------------------------------------------------- | ------------------------------------------------------------------- |
+| `GET /.well-known/oauth-protected-resource/mcp`   | Protected resource metadata (RFC 9728).                             |
+| `GET /.well-known/oauth-authorization-server/mcp` | Authorization server metadata (RFC 8414).                           |
+| `GET /mcp/oauth/authorize`                        | Starts an authorization; redirects the browser to the consent page. |
+| `POST /mcp/oauth/token`                           | Exchanges a code or a refresh token (form-encoded).                 |
+| `POST /mcp/oauth/revoke`                          | Revokes a token and with it the whole connection (RFC 7009).        |
 
-A `resource` parameter (RFC 8707), when sent, must be the MCP URL. Authorization responses carry
-`iss` (RFC 9207), and the OAuth endpoints answer errors in the OAuth format
+The issuer is the MCP URL, and the OAuth endpoints live below it. The discovery documents are also
+served at `/mcp/.well-known/*` and, for clients that only probe the root, without the trailing
+`/mcp`. A `resource` parameter (RFC 8707), when sent, must be the MCP URL. Authorization responses
+carry `iss` (RFC 9207), and the OAuth endpoints answer errors in the OAuth format
 (`{"error": "invalid_grant"}`), not in the API's error shape.
 
 The consent page is part of the web UI, at `<dashboard URL>/oauth/consent` unless the operator sets
@@ -64,6 +67,14 @@ metadata has no `registration_endpoint`.
 | Authorization code | Single use, valid for 1 minute.                                                        |
 | Access token       | Opaque, valid for 15 minutes. Revocation takes effect on the next request.             |
 | Refresh token      | Valid for 30 days and rotated on every use. Reusing an old one revokes the connection. |
+
+## MCP on its own host
+
+To give MCP a host of its own, such as `https://mcp.example.com`, set `LIBREOUTBOX_MCP_URL` to it on
+the server and on the web UI, and have your reverse proxy prefix every path of that host with `/mcp`.
+Everything MCP clients use then lives on that host: the endpoint at its root, the OAuth endpoints at
+`/oauth/*` and the discovery documents at `/.well-known/*`. The API host no longer needs to publish
+anything for MCP. Access is bound to the MCP URL, so connected assistants reconnect after it changes.
 
 ## Scopes
 

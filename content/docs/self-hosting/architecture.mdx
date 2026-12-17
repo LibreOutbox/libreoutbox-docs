@@ -46,8 +46,9 @@ flowchart LR
 
 ## Public and internal paths
 
-- **Public**: `/api/*` (the API, OAuth, unsubscribe and tracking links, provider feedback), `/mcp`
-  (the MCP server) and `/.well-known/*` (OAuth discovery for AI agents).
+- **Public**: `/api/*` (the API, unsubscribe and tracking links, provider feedback), `/mcp` and
+  `/mcp/*` (the MCP server and its OAuth endpoints) and `/.well-known/*` (OAuth discovery for AI
+  agents).
 - **Internal**: `/internal/*` (health, metrics, the OpenAPI document and Swagger UI). Keep it on your
   internal network, or move it to its own port with `MANAGEMENT_SERVER_PORT`.
 
