@@ -142,14 +142,16 @@ a queue, SNS discards events after the last retry.
 
 ### The assistant cannot find the authorization server
 
-- **Cause**: the reverse proxy does not forward `/.well-known/*` or `/mcp`, or
+- **Cause**: the reverse proxy does not forward `/.well-known/*`, `/mcp` or `/mcp/*`, or
   `LIBREOUTBOX_PUBLIC_URL` differs from the URL the assistant uses. Clients compare the issuer and
   resource URLs literally.
-- **Fix**: forward `/api/*`, `/mcp` and `/.well-known/*`, and set `LIBREOUTBOX_PUBLIC_URL` to the exact public
-  origin, with `https` and without a trailing slash. Check that
-  `https://api.example.com/.well-known/oauth-authorization-server` and
+- **Fix**: forward `/api/*`, `/mcp`, `/mcp/*` and `/.well-known/*`, and set `LIBREOUTBOX_PUBLIC_URL`
+  to the exact public origin, with `https` and without a trailing slash. Check that
+  `https://api.example.com/.well-known/oauth-authorization-server/mcp` and
   `https://api.example.com/.well-known/oauth-protected-resource/mcp` are reachable from the internet.
-  The MCP server URL is `https://api.example.com/mcp`; the old `/api/mcp` path no longer exists.
+  The MCP server URL is `https://api.example.com/mcp`; the old `/api/mcp` path no longer exists, and
+  the OAuth endpoints moved from `/api/oauth/*` to `/mcp/oauth/*`, so assistants connected before
+  that change must reconnect.
 
 ### The consent page does not open or shows an error
 
