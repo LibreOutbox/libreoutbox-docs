@@ -69,27 +69,76 @@ Pick either; the web UI and the rest of the API stay private.
 Workspace owners set each email link as a URL template under **Settings → Email links**. A link
 left empty uses the default: `LIBREOUTBOX_PUBLIC_URL` followed by LibreOutbox's own path.
 
-One installation then serves every brand on its own domain. A workspace for `example1.com` sets
-one-click unsubscribe to `https://api.example1.com/one-click-unsubscribe?token={token}`: your app
-receives the mail client's `POST` and calls `POST /api/u/{token}` on LibreOutbox. A workspace for
-`example2.com` uses its own domain.
+For example, your app can forward a one-click `POST` from
+`https://links.example.org/u/{token}` to `POST /api/u/{token}`.
 
-| Email link            | Placeholders         | Forward to LibreOutbox                                     |
-| --------------------- | -------------------- | ---------------------------------------------------------- |
-| One-click unsubscribe | `{token}`            | `POST /api/u/{token}`                                      |
-| Unsubscribe link      | `{token}`            | `GET /api/u/{token}`, and the `POST` of its confirm button |
-| Open tracking         | `{token}`            | `GET /api/t/o/{token}`                                     |
-| Click tracking        | `{token}`, `{index}` | `GET /api/t/c/{token}/{index}`                             |
-| Delivery feedback     | `{token}`            | `POST /api/v1/provider-feedback/{token}`                   |
+| Email link            | Placeholders                       | Forward to LibreOutbox                                     |
+| --------------------- | ---------------------------------- | ---------------------------------------------------------- |
+| One-click unsubscribe | `{token}`, optional `{message.id}` | `POST /api/u/{token}`                                      |
+| Unsubscribe link      | `{token}`, optional `{message.id}` | `GET /api/u/{token}`, and the `POST` of its confirm button |
+| Open tracking         | `{token}`                          | `GET /api/t/o/{token}`                                     |
+| Click tracking        | `{token}`, `{index}`               | `GET /api/t/c/{token}/{index}`                             |
+| Delivery feedback     | `{token}`                          | `POST /api/v1/provider-feedback/{token}`                   |
 
 - **Forward unchanged.** Keep the method, the body and the `User-Agent` header, which tells
   automated opens from people, and return the response as is: a page, an image or a redirect.
 - **Fallback.** The body unsubscribe link falls back to the one-click template.
 - **Rules.** Templates use `https` (`http` only for loopback hosts, or while
   [private networks are allowed](/self-hosting/configuration/#http-security-and-network)), contain
-  each placeholder exactly once and never in the host, and are at most 500 characters long.
+  each placeholder at most once in the path or query, and are at most 500 characters long.
+  Unsubscribe links may also [read a contact attribute](#let-your-app-handle-unsubscribes).
 - **Domains.** LibreOutbox does not check that a workspace owns these domains. Its endpoints never
   change, so links already sent keep working.
+
+### Let your app handle unsubscribes
+
+Both unsubscribe URLs require `{token}`, one `{contact.attributes.key}`, or both. With an attribute,
+your app identifies the recipient by its own opaque key; `{message.id}` tells it which email the
+link came from.
+
+```text
+https://app.example.org/u/{contact.attributes.preferenceKey}?ref={message.id}
+```
+
+| Placeholder                          | Purpose                                                                                                                  |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `{contact.attributes.preferenceKey}` | Your app validates this key to identify the recipient. Choose your own attribute name.                                   |
+| `{message.id}`                       | Optional. The ID of the message the link is in; both links of an email share it. Previews and test copies use `preview`. |
+| `{token}`                            | LibreOutbox's unsubscribe credential. Only this token works with `POST /api/u/{token}`.                                  |
+
+Anyone can change the ID in a link, and it reveals when the message was created. Never use it to
+authorize a change, and check that the message belongs to the recipient before you rely on it.
+
+Accept the one-click `POST` without a login. For the body link, show a confirmation page on `GET`
+and change consent only on `POST`. Keep `{{unsubscribeUrl}}` in marketing templates.
+
+Then pass each opt-out on to LibreOutbox:
+
+- **With `{token}`**, forward it to `POST /api/u/{token}`, LibreOutbox's own one-click endpoint. It
+  needs no API key, withdraws consent and records the unsubscribe on the message
+  (`email.unsubscribed`, campaign count). Repeats change nothing.
+- **Without a token**, `PATCH /api/v1/contacts/{id}` with `subscribed: false`, using an API key
+  that has `contacts:write`.
+
+The `source` of the `contact.unsubscribed` event tells your app's own changes from others:
+
+| Source        | Withdrawn by                                |
+| ------------- | ------------------------------------------- |
+| `API`         | An API key                                  |
+| `DASHBOARD`   | A user in the web UI                        |
+| `MCP`         | An AI assistant                             |
+| `SEQUENCE`    | A sequence step                             |
+| `UNSUBSCRIBE` | LibreOutbox's own link or one-click request |
+| `PROVIDER`    | Provider feedback                           |
+| `COMPLAINT`   | A spam complaint                            |
+
+Use one top-level key (1–64 letters, digits, `_` or `-`) and each placeholder at most once. The
+value must be a nonblank string without control characters, not `.`, `..` or `preview`, at most 256
+characters after URL encoding. Anyone who can read the contact can see it.
+
+Invalid attributes stop marketing mail with `UNSUBSCRIBE_ATTRIBUTE_INVALID`. Transactional mail
+still sends, omitting each unresolved link (body or one-click headers) independently.
+Emails already sent keep their links, so keep accepting old link formats when you change a template.
 
 ### AI assistants
 

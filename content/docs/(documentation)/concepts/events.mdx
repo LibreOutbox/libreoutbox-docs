@@ -39,7 +39,8 @@ for the contact, and every run of that contact that waits for the event moves on
 LibreOutbox records its own events too, such as `contact.created`, `email.delivered`,
 `email.bounced`, `email.opened`, `email.clicked` and `email.unsubscribed`. Use them as sequence
 triggers or waits, for example to follow up when someone clicks a link. Names that start with
-`email.`, `contact.` or `system.` are reserved for these.
+`email.`, `contact.` or `system.` are reserved for these. `contact.unsubscribed` also says who
+withdrew consent, such as the recipient, your app or a spam complaint.
 
 All events of a workspace are listed under **Events**.
 
