@@ -18,13 +18,13 @@ You can also start from a person: a contact's activity lists the emails sent to 
 
 ## Follow its delivery
 
-| Status       | Meaning                                                    |
-| ------------ | ---------------------------------------------------------- |
-| `QUEUED`     | Waiting to be sent, or waiting for a retry.                |
-| `SENT`       | Your provider accepted it.                                 |
-| `FAILED`     | It could not be sent; the error code says why.             |
-| `SUPPRESSED` | Not sent, because the recipient cannot receive this email. |
-| `CANCELLED`  | You cancelled it before it was sent.                       |
+| Status       | Meaning                                                      |
+| ------------ | ------------------------------------------------------------ |
+| `QUEUED`     | Waiting to be sent, or waiting for a retry.                  |
+| `SENT`       | Your provider accepted it.                                   |
+| `FAILED`     | It could not be sent; the error code says why.               |
+| `SUPPRESSED` | Not sent, because the recipient cannot receive this email.   |
+| `CANCELLED`  | You cancelled it, or its deadline passed before it was sent. |
 
 `SENT` means your provider took the email, not that it reached the inbox. Later reports, such as
 deliveries, bounces, opens and clicks, appear on the message as they arrive. See
