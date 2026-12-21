@@ -43,6 +43,10 @@ If your provider is briefly unavailable, LibreOutbox retries on its own, so an o
 instead of losing it. Sending the same `idempotencyKey` again never sends a second email, so your app
 can retry safely.
 
+A time-sensitive email can carry an `expiresAt` in the future. If it
+is still queued then, LibreOutbox cancels it instead of handing it over. The message shows the
+deadline, and a retry with the same `idempotencyKey` still returns it.
+
 ## Transactional or marketing
 
 Every template has a category, and LibreOutbox applies the matching rules for you:

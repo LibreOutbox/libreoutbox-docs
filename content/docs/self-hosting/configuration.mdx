@@ -111,14 +111,14 @@ Page sizes of the REST API's [paginated lists](/api-reference/).
 
 ## Messages and tracking
 
-| Property                                               | Default | Description                                                                                                       |
-| ------------------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------- |
-| `libreoutbox.messaging.open-tracking`                  | `true`  | Allow LibreOutbox's open-tracking image. `false` turns it off instance-wide, whatever the workspace settings say. |
-| `libreoutbox.messaging.click-tracking`                 | `true`  | Allow LibreOutbox's link rewriting. `false` turns click tracking by LibreOutbox off instance-wide.                |
-| `libreoutbox.messaging.max-tracked-links`              | `200`   | Links per email that are rewritten (0 to 250). Later links stay untracked.                                        |
-| `libreoutbox.messaging.transactional-list-unsubscribe` | `false` | Also send `List-Unsubscribe` headers with transactional emails. Marketing emails always have them.                |
-| `libreoutbox.messaging.retention-interval`             | `PT1H`  | How often content older than `delivery.content-retention` is cleared.                                             |
-| `libreoutbox.messaging.retention-batch-size`           | `500`   | Messages cleared per transaction (1 to 10,000).                                                                   |
+| Property                                               | Default | Description                                                                                                                                                                                                                                            |
+| ------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `libreoutbox.messaging.open-tracking`                  | `true`  | Allow LibreOutbox's open-tracking image. `false` turns it off instance-wide, whatever the workspace settings say.                                                                                                                                      |
+| `libreoutbox.messaging.click-tracking`                 | `true`  | Allow LibreOutbox's link rewriting. `false` turns click tracking by LibreOutbox off instance-wide.                                                                                                                                                     |
+| `libreoutbox.messaging.max-tracked-links`              | `200`   | Links per email that are rewritten (0 to 250). Later links stay untracked.                                                                                                                                                                             |
+| `libreoutbox.messaging.transactional-list-unsubscribe` | `false` | Also send `List-Unsubscribe` headers with transactional emails. Best effort: left out when the contact lacks the attribute an [unsubscribe link](/self-hosting/production/#let-your-app-handle-unsubscribes) reads. Marketing emails always have them. |
+| `libreoutbox.messaging.retention-interval`             | `PT1H`  | How often content older than `delivery.content-retention` is cleared.                                                                                                                                                                                  |
+| `libreoutbox.messaging.retention-batch-size`           | `500`   | Messages cleared per transaction (1 to 10,000).                                                                                                                                                                                                        |
 
 What each email tracks is a workspace setting, and who tracks it is a provider setting (see
 [Tracking](/monitoring/tracking/)). The two switches above only stop LibreOutbox's own tracking; providers that

@@ -35,6 +35,13 @@ times at once.
 Steps branch on their outcome, so a sequence can split: "yes" or "no" after a condition, "received" or
 "timed out" after a wait. Emails from a sequence follow the same consent rules as any other email.
 
+When a run reaches **Wait for event**, an event recorded while the step before it ran also counts, so
+the wait does not miss it. The window starts when the previous step started; after another wait,
+when that wait ended; and for a wait right after the trigger, when the trigger event was recorded.
+Events from earlier steps never count. The event must match the run's contact and any correlation
+key, and a run uses each event only once, its trigger included. The check runs again just before the
+wait times out.
+
 ## Publish and run
 
 You edit a sequence as a draft. When you publish it, LibreOutbox saves a new version and the sequence
