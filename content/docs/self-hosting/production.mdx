@@ -107,18 +107,19 @@ https://app.example.org/u/{contact.attributes.preferenceKey}?ref={message.id}
 | `{token}`                            | LibreOutbox's unsubscribe credential. Only this token works with `POST /api/u/{token}`.                                  |
 
 Anyone can change the ID in a link, and it reveals when the message was created. Never use it to
-authorize a change, and check that the message belongs to the recipient before you rely on it.
+authorize a change.
 
 Accept the one-click `POST` without a login. For the body link, show a confirmation page on `GET`
 and change consent only on `POST`. Keep `{{unsubscribeUrl}}` in marketing templates.
 
 Then pass each opt-out on to LibreOutbox:
 
-- **With `{token}`**, forward it to `POST /api/u/{token}`, LibreOutbox's own one-click endpoint. It
-  needs no API key, withdraws consent and records the unsubscribe on the message
-  (`email.unsubscribed`, campaign count). Repeats change nothing.
-- **Without a token**, `PATCH /api/v1/contacts/{id}` with `subscribed: false`, using an API key
-  that has `contacts:write`.
+- **With `{token}`**, forward it to `POST /api/u/{token}`. It needs no API key.
+- **Otherwise**, `POST /api/v1/contacts/{id}/unsubscribe`, using an API key with `contacts:write`.
+  Send your link's `{message.id}` as `messageId` if it is a valid UUID. An unknown ID, or one
+  of another contact, is ignored; the contact is still unsubscribed.
+
+Both also record the unsubscribe on a known message and its campaign.
 
 The `source` of the `contact.unsubscribed` event tells your app's own changes from others:
 
