@@ -27,8 +27,18 @@ local test inbox on port 8025. The trial stack is for trying LibreOutbox only; s
 
 ### Create your account
 
-Open `http://localhost:3000` and enter the trial setup code `trial-setup-code`, your name, email
+Open `http://localhost:3000` and enter the demo setup code `demo-setup-code`, your name, email
 address and a password, and name your first [workspace](/concepts/workspaces/).
+
+<Accordions>
+<Accordion title="Where does the setup code come from?">
+
+Normally, LibreOutbox generates a one-time setup code on the first start and shows it in its logs. To
+keep this demo simple, the trial Compose file sets a fixed code through a variable instead. For a real
+installation, [read the code from the logs](/self-hosting/production/#complete-the-first-run-setup).
+
+</Accordion>
+</Accordions>
 
 </Step>
 <Step>
