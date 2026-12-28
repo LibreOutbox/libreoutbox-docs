@@ -89,6 +89,12 @@ The renderer is stateless. Replace its replicas one at a time with the new image
 server sends render calls to the other replicas. If every replica is down at once, emails wait in the
 queue, and saving or previewing templates answers `503` until a replica is back.
 
+## Upgrade with the example Compose file
+
+`LIBREOUTBOX_VERSION` in `.env` sets the server version. `compose.yaml` pins the renderer and web UI
+images, so get the new file to upgrade them. To run another image, set `LIBREOUTBOX_RENDERER_IMAGE` or
+`LIBREOUTBOX_WEB_IMAGE` in `.env` to a full image reference.
+
 ## Next steps
 
 <Cards>
