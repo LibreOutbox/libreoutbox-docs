@@ -45,15 +45,15 @@ function subscribeTheme(onChange: () => void) {
 function MermaidContent({ chart }: { chart: string }) {
   const id = useId();
   const theme = useSyncExternalStore(subscribeTheme, () =>
-    document.documentElement.classList.contains("dark") ? "dark" : "default",
+    document.documentElement.classList.contains("dark") ? "classic-dark" : "classic",
   );
   const { default: mermaid } = use(cachePromise("mermaid", () => import("mermaid")));
 
   mermaid.initialize({
     startOnLoad: false,
     securityLevel: "strict",
-    fontFamily: "inherit",
-    themeCSS: "margin: 1.5rem auto 0;",
+    // Mermaid measures labels on a canvas, which cannot resolve `inherit`.
+    fontFamily: getComputedStyle(document.body).fontFamily,
     theme,
   });
 
