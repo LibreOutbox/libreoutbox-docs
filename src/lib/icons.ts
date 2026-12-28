@@ -158,6 +158,7 @@ export const apiTagIcons: Record<string, TreeIconName> = {
   Setup: "Wrench",
   Stats: "ChartColumn",
   Suppressions: "Ban",
+  System: "Info",
   "Template partials": "Component",
   Templates: "LayoutTemplate",
   "Webhook endpoints": "Webhook",

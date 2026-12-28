@@ -28,7 +28,7 @@ Owner. Give each person the smallest role that lets them do their work, and chan
 | `contacts:write`, `templates:write`, `sequences:write`, `audiences:write`, `campaigns:write`, `messages:send`, `events:write`                                             |  yes  |  yes  |  yes   |   no   |
 | `templates:publish`, `sequences:publish`, `campaigns:launch`                                                                                                              |  yes  |  yes  |  yes   |   no   |
 | `providers:manage`, `webhooks:read`, `webhooks:manage`, `audit:read`                                                                                                      |  yes  |  yes  |   no   |   no   |
-| `api-keys:manage`, `members:manage`                                                                                                                                       |  yes  |  yes  |   no   |   no   |
+| `api-keys:manage`, `members:manage`, `system:read`                                                                                                                        |  yes  |  yes  |   no   |   no   |
 | `workspace:manage`, `workspace:delete`                                                                                                                                    |  yes  |  no   |   no   |   no   |
 
 ## API keys and assistants
@@ -36,8 +36,8 @@ Owner. Give each person the smallest role that lets them do their work, and chan
 [API keys](/rest-api/) and [AI assistants](/mcp/) carry their permissions as _scopes_, chosen when
 you create the key or approve the assistant. You can only grant scopes you hold yourself.
 
-Four permissions are for people only and never become scopes: `members:manage`, `api-keys:manage`,
-`workspace:manage` and `workspace:delete`. So a leaked key can never add members, create keys or
+Five permissions are for people only and never become scopes: `members:manage`, `api-keys:manage`,
+`system:read` (component versions), `workspace:manage` and `workspace:delete`. So a leaked key can never add members, create keys or
 delete the workspace.
 
 The web UI hides actions your role does not allow, and the server checks every request.

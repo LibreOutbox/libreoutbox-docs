@@ -55,6 +55,13 @@ days by default, the data needed to render sent emails. Test a restore regularly
 Messages queued at backup time are sent after the restore. Messages accepted after the backup are not
 in the restored database; your application may need to send them again.
 
+## Know when to upgrade
+
+The web UI tells workspace owners and admins about minor, major and security updates. **About
+LibreOutbox** in the user menu lists every component with its latest version and release notes,
+including patches. [Turn this off](/self-hosting/configuration/#versions-and-update-notices) when your
+users do not run the installation.
+
 ## Upgrade the server
 
 Database migrations run automatically when a node starts, so an upgrade is a new image and a restart.
