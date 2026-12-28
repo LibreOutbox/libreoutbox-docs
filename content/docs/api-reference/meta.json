@@ -30,6 +30,7 @@
     "search",
     "stats",
     "audit-log",
+    "system",
     "---Sign-in and OAuth---",
     "authentication",
     "setup",

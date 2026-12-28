@@ -263,6 +263,35 @@ The embedded OAuth 2.1 authorization server that AI assistants use to connect to
 | `libreoutbox.oauth.rate-limits.authorization-requests-per-minute`       | `30`                            | Authorization requests per client address, minute and node.                                                         |
 | `libreoutbox.oauth.unused-client-retention`                             | `P7D`                           | Stored clients without any connection (a consent page was opened but never approved) are deleted after this period. |
 
+## Versions and update notices
+
+Workspace owners and admins see the version of each component under **About LibreOutbox** in the user
+menu, and a notice when a minor, major or security update is available.
+
+| Component | Environment variable                   | Default | Description                                                                                      |
+| --------- | -------------------------------------- | ------- | ------------------------------------------------------------------------------------------------ |
+| Server    | `LIBREOUTBOX_VERSIONS_ENABLED`         | `true`  | Report the versions through the API. `false` also stops the update check.                        |
+| Server    | `LIBREOUTBOX_VERSIONS_UPDATE_CHECK`    | `true`  | Look up the latest releases. `false` still shows the running versions.                           |
+| Web UI    | `LIBREOUTBOX_VERSIONS_ENABLED`         | `true`  | Show the page and the notice. `false` also keeps the web UI's version out of its pages.          |
+| Renderer  | `LIBREOUTBOX_RENDERER_VERSION_ENABLED` | `true`  | Serve `/v1/version` to the server. `false` answers `404`, and the renderer's version is unknown. |
+
+For the update check, each server node downloads `https://libreoutbox.com/versions.json` at most once a
+day, when an owner or admin uses the web UI. The request carries no version, identifier or other data
+about your installation.
+
+Anyone who can create a workspace becomes its owner. If you host LibreOutbox for other people, turn
+versions off in all three components:
+
+```bash
+LIBREOUTBOX_VERSIONS_ENABLED=false          # server and web UI
+LIBREOUTBOX_RENDERER_VERSION_ENABLED=false  # renderer
+```
+
+Also keep `/internal/*` off the public internet, as every installation should: `/internal/info` names the
+server version too.
+
+The example Compose file sets all three from one `LIBREOUTBOX_VERSIONS_ENABLED` line in `.env`.
+
 ## Observability
 
 | Environment variable                        | Default                                 | Description                                                                           |
