@@ -32,7 +32,8 @@ curl -X POST http://localhost:8080/api/v1/events \
 ## What happens next
 
 When LibreOutbox records an event, every active sequence triggered by that event name starts a run
-for the contact, and every run of that contact that waits for the event moves on.
+for the contact, and every run of that contact that waits for the event moves on. A sequence can
+[start only when conditions match](/concepts/sequences/#start-only-when-conditions-match).
 
 ## Events LibreOutbox records
 

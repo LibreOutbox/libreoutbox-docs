@@ -20,6 +20,15 @@ Every sequence has one trigger:
 You also decide whether a contact can go through the sequence once, again after finishing, or several
 times at once.
 
+### Start only when conditions match
+
+By default, every event with that name can start a run. To narrow that down, add conditions on the
+contact or the event's data under **Only start when** in the trigger. They are checked once, and an
+event that does not match starts no run.
+
+For a sequence of marketing emails, choose **Contact subscribed** equals true. Otherwise contacts
+without consent get runs whose emails are marked **Suppressed**.
+
 ## Steps
 
 | Step               | What it does                                                        |
