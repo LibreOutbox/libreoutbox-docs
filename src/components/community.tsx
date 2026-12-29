@@ -45,6 +45,7 @@ export function CommunityLinks() {
 
 /** Pages of the server repository on GitHub that content links to by name. */
 const githubPages = {
+  repository: "/libreoutbox",
   discussions: "/libreoutbox/discussions",
   issues: "/libreoutbox/issues",
   security: "/libreoutbox/security",

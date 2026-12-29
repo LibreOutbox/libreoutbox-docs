@@ -6,10 +6,11 @@ import type { ReactNode } from "react";
 import { configuredCommunityLinks } from "@/components/community";
 import { HomeSearch } from "@/components/home-search";
 import { SectionCards } from "@/components/section-cards";
+import { StarButton } from "@/components/star-button";
 import { TreeIcon } from "@/components/tree-icon";
 import { manrope } from "@/lib/fonts";
 import { isTreeIconName } from "@/lib/icons";
-import { appName } from "@/lib/shared";
+import { appName, serverRepoUrl } from "@/lib/shared";
 import { source } from "@/lib/source";
 
 /** The pages most readers look for first, by slug. The build fails if one of them moves. */
@@ -55,7 +56,7 @@ export function DocsHome() {
   const introduction = pageAt(["introduction"]);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 sm:px-6 lg:px-8">
+    <div className="mx-auto flex w-full max-w-(--fd-layout-width) flex-1 flex-col px-4 md:px-6">
       <section
         aria-labelledby="home-title"
         className="flex flex-col items-center pt-10 pb-12 text-center sm:pt-14 sm:pb-16"
@@ -73,6 +74,14 @@ export function DocsHome() {
         <div className="mt-8 w-full max-w-xl">
           <HomeSearch />
         </div>
+        {serverRepoUrl && (
+          <div className="mt-5 flex flex-col items-center gap-2.5">
+            <p className="text-xs font-medium text-balance text-fd-muted-foreground">
+              Help others find {appName} with a star on GitHub
+            </p>
+            <StarButton />
+          </div>
+        )}
       </section>
 
       <section aria-labelledby="home-sections">
