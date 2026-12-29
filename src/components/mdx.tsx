@@ -37,6 +37,7 @@ import type { ComponentProps } from "react";
 
 import { CommunityLink, CommunityLinks } from "@/components/community";
 import { Mermaid } from "@/components/mermaid";
+import { StarButton } from "@/components/star-button";
 
 /** Icons for <Card icon={...}>; add new ones here before using them in content. */
 const cardIcons = {
@@ -83,6 +84,7 @@ export function getMDXComponents(components?: MDXComponents) {
     Files,
     Folder,
     Mermaid,
+    StarButton,
     Step,
     Steps,
     Tab,

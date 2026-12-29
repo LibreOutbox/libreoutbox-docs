@@ -29,6 +29,8 @@
 
 :root {
   --fd-layout-width: 1440px;
+  /* The gold of the star button, the same in both themes. */
+  --star: hsl(41 96% 48%);
 }
 
 html {
@@ -49,8 +51,8 @@ html > body[data-scroll-locked] {
 
 /*
  * The sidebar footer (src/components/sidebar-footer.tsx) holds the llms.txt and community links.
- * Fumadocs hides its footer row on large screens, where the icon links live in the navigation bar;
- * keep the row visible and give the links a line of their own above the icon buttons.
+ * Fumadocs hides its footer row on large screens; keep the row visible and give the links a line of
+ * their own above the theme switch.
  */
 div:has(> .sidebar-links) {
   display: flex;
@@ -60,4 +62,190 @@ div:has(> .sidebar-links) {
 .sidebar-links {
   flex-basis: 100%;
   order: -1;
+}
+
+/*
+ * The star button and its arrow (star-button.tsx). Every 12 seconds the arrow draws itself, faster
+ * and faster, up to the button. The button then shakes slightly while its star turns once in gold,
+ * throws a few sparks and fades back to its outline. The arrow fades out after the shake, and after
+ * three seconds all is still. While the button is hovered or focused, it holds still without the
+ * arrow. With reduced motion nothing moves and the arrow stays.
+ */
+.star-arrow {
+  color: var(--star);
+}
+
+/* The sparks: eight dots around the star, hidden until the animation throws them. */
+.star-button-star::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px;
+  border-radius: 50%;
+  opacity: 0;
+  box-shadow:
+    0 -14px var(--star),
+    10px -10px var(--star),
+    14px 0 var(--star),
+    10px 10px var(--star),
+    0 14px var(--star),
+    -10px 10px var(--star),
+    -14px 0 var(--star),
+    -10px -10px var(--star);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .star-arrow {
+    animation: star-arrow-fade 12s linear infinite;
+  }
+
+  .star-arrow path {
+    stroke-dasharray: 1;
+    animation: star-arrow-line 12s linear infinite;
+  }
+
+  .star-arrow path + path {
+    animation-name: star-arrow-head;
+  }
+
+  .star-button {
+    animation: star-button-shake 12s ease-in-out infinite;
+  }
+
+  .star-button-star svg {
+    animation: star-button-turn 12s ease-in-out infinite;
+  }
+
+  .star-button-star::before {
+    animation: star-button-sparks 12s ease-out infinite;
+  }
+
+  .star-button:is(:hover, :focus-visible),
+  .star-button:is(:hover, :focus-visible) .star-button-star svg,
+  .star-button:is(:hover, :focus-visible) .star-button-star::before,
+  .star-button:is(:hover, :focus-visible) + .star-arrow,
+  .star-button:is(:hover, :focus-visible) + .star-arrow path {
+    animation: none;
+  }
+
+  .star-button:is(:hover, :focus-visible) + .star-arrow {
+    opacity: 0;
+  }
+}
+
+@keyframes star-arrow-fade {
+  0%,
+  1% {
+    opacity: 0;
+  }
+
+  2%,
+  18% {
+    opacity: 1;
+  }
+
+  21%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* The easing makes the line start slowly and speed up towards the button. */
+@keyframes star-arrow-line {
+  0%,
+  1% {
+    stroke-dashoffset: 1;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+
+  10%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes star-arrow-head {
+  0%,
+  9.5% {
+    opacity: 0;
+    stroke-dashoffset: 1;
+  }
+
+  9.6% {
+    opacity: 1;
+  }
+
+  11%,
+  100% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes star-button-shake {
+  0%,
+  12%,
+  17%,
+  100% {
+    transform: none;
+  }
+
+  13%,
+  15% {
+    transform: rotate(-0.8deg);
+  }
+
+  14%,
+  16% {
+    transform: rotate(0.8deg);
+  }
+}
+
+/* Ends on a full turn, which looks like the start, so the star never turns back. */
+@keyframes star-button-turn {
+  0%,
+  12% {
+    color: var(--color-fd-muted-foreground);
+    fill: transparent;
+    transform: none;
+  }
+
+  16% {
+    color: var(--star);
+    fill: var(--star);
+  }
+
+  20% {
+    color: var(--star);
+    fill: var(--star);
+    transform: rotate(360deg);
+  }
+
+  25%,
+  100% {
+    color: var(--color-fd-muted-foreground);
+    fill: transparent;
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes star-button-sparks {
+  0%,
+  14% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+
+  16% {
+    opacity: 1;
+  }
+
+  21%,
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
 }

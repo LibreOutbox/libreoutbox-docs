@@ -30,7 +30,7 @@ static, so changing one needs a new build):
 | Variable                  | Default                          | Purpose                                                                                    |
 | ------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------ |
 | `SITE_URL`                | `https://docs.libreoutbox.com`   | The public origin of the site: canonical URLs, the sitemap, Open Graph images, `llms.txt`. |
-| `NEXT_PUBLIC_WEBSITE_URL` | `https://libreoutbox.com`        | The project website, linked from the navigation bar, the sidebar and some pages.           |
+| `NEXT_PUBLIC_WEBSITE_URL` | `https://libreoutbox.com`        | The project website, linked from the logo, the sidebar and some pages.                     |
 | `NEXT_PUBLIC_GITHUB_URL`  | `https://github.com/LibreOutbox` | The GitHub organisation: navigation, "Edit on GitHub" links and community links.           |
 | `NEXT_PUBLIC_DISCORD_URL` | `https://discord.gg/GAKrpYvFgD`  | The Discord invite, linked like the website.                                               |
 | `UMAMI_URL`               | (none)                           | With `UMAMI_WEBSITE_ID`, turns on Umami page-view analytics: the Umami proxy's base URL.   |

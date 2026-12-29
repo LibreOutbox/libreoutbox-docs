@@ -37,9 +37,9 @@ preview (`SITE_URL=https://preview.example.org npm run build`). Never hardcode t
 The website, GitHub and Discord links are configured in `src/lib/shared.ts` (`communityLinks`) and
 overridden at build time with `NEXT_PUBLIC_WEBSITE_URL`, `NEXT_PUBLIC_GITHUB_URL` and
 `NEXT_PUBLIC_DISCORD_URL`; an empty value hides the link everywhere (see the README). In content, use
-`<CommunityLinks />` (cards) and `<CommunityLink to="issues">text</CommunityLink>` instead of
+`<CommunityLinks />` (cards), `<StarButton />` (the invitation to star the server repository) and `<CommunityLink to="issues">text</CommunityLink>` instead of
 hardcoding these URLs. `to` is a community link (`website`, `github`, `discord`) or a named page of the
-server repository (`discussions`, `issues`, `security`); `path` appends a path. Keep the whole element
+server repository (`repository`, `discussions`, `issues`, `security`); `path` appends a path. Keep the whole element
 on one line inside its sentence: MDX turns a tag that starts a line into a block of its own, which
 splits the sentence into separate paragraphs (`lint:content` reports it). The site is fully static: do not add
 routes that need a running server or middleware. The only host-specific file is `public/_headers`
@@ -107,16 +107,23 @@ The Documentation sidebar, in order:
 
 A new concept page goes into `concepts/`; do not add more top-level items.
 
+### The navigation bar
+
+Keep it quiet: the wordmark, the sections, search, Discord and the theme switch. The wordmark is two
+links: the logo leads to the website, "Docs" to the documentation home. The other community links and
+`llms.txt` belong in the footers (home and sidebar).
+
 ### The documentation home
 
 `/` is the documentation home (`src/app/page.tsx`, `src/components/docs-home.tsx`), not a marketing
-page: the product pitch lives on the website (`communityLinks.website`). It has no sidebar and holds,
-in order: the title with the Introduction's description as its subtitle, a search field that opens
-the search dialog, a card per section (title, description and icon from the section's `meta.json`),
-the **Start here** links and a footer with the community links, Community and support, and the
-`llms.txt` files. The **Start here** links are slugs in `docs-home.tsx`; their titles, descriptions
-and icons come from the pages' frontmatter, and the build fails when one of them no longer exists.
-Keep the list short (about eight pages) and update it when the most useful pages change.
+page: the product pitch lives on the website (`communityLinks.website`). It has no sidebar and
+holds, in order: the title with the Introduction's description as its subtitle, a search field that
+opens the search dialog, the invitation to star the server repository on GitHub, a card per section
+(title, description and icon from the section's `meta.json`), the **Start here** links and a footer
+with the community links, Community and support, and the `llms.txt` files. The **Start here** links
+are slugs in `docs-home.tsx`; their titles, descriptions and icons come from the pages' frontmatter,
+and the build fails when one of them no longer exists. Keep the list short (about eight pages) and
+update it when the most useful pages change.
 
 Guides end with a **Contribute** group for contributors, such as
 [Integrate a new provider](/guides/integrate-a-new-provider/). Contributor guides are technical: they
@@ -322,7 +329,7 @@ name a file, and `tab="..."` on consecutive blocks for code tabs.
   the same URLs through a rewrite.
 - Every page shows the page actions: **Copy Markdown** and **Open** (view as Markdown, edit on
   GitHub, open in ChatGPT, Claude, Cursor or Scira).
-- The navigation bar and the sidebar footer link to `llms.txt` and `llms-full.txt`, and so do the
+- The sidebar footer links to `llms.txt` and `llms-full.txt`, and so do the
   documentation home, the Introduction and the API overview.
 - The Markdown copies are made from the MDX source, so write content that also reads well as plain
   Markdown: meaningful link text, no layout that only works visually.

@@ -24,14 +24,21 @@ function configuredUrl(value: string | undefined, fallback: string): string | un
 }
 
 /**
- * The community links shown in the navigation bar, the sidebar footer and some pages. Each can be
- * overridden when the site is built; an empty value hides the link everywhere.
+ * The community links shown in the footers (home and sidebar) and on some pages; Discord is in the
+ * navigation bar too. Each can be overridden when the site is built; an empty value hides the link
+ * everywhere.
  */
 export const communityLinks = {
   website: configuredUrl(process.env.NEXT_PUBLIC_WEBSITE_URL, "https://libreoutbox.com"),
   github: configuredUrl(process.env.NEXT_PUBLIC_GITHUB_URL, "https://github.com/LibreOutbox"),
   discord: configuredUrl(process.env.NEXT_PUBLIC_DISCORD_URL, "https://discord.gg/GAKrpYvFgD"),
 } as const;
+
+/** The server repository, where readers can star the project (an organisation cannot be starred). */
+export const serverRepoUrl = communityLinks.github && `${communityLinks.github}/libreoutbox`;
+
+/** The server repository as GitHub names it, `owner/repository`. */
+export const serverRepoName = serverRepoUrl?.split("/").slice(-2).join("/");
 
 export type CommunityLink = keyof typeof communityLinks;
 

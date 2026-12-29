@@ -43,7 +43,13 @@ export default function Home() {
   const base = baseOptions();
 
   return (
-    <HomeLayout {...base} links={[...sectionLinks(), ...(base.links ?? [])]}>
+    <HomeLayout
+      {...base}
+      links={[...sectionLinks(), ...(base.links ?? [])]}
+      // As wide as the section pages (--fd-layout-width in global.css, which this layout overrides),
+      // with their navigation bar's padding. docs-home.tsx uses the same width and padding.
+      className="[--fd-layout-width:1440px] md:[&_#nd-nav_.h-14]:px-6"
+    >
       <HomeStructuredData />
       <DocsHome />
     </HomeLayout>

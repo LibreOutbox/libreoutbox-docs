@@ -1,6 +1,14 @@
 import { llms } from "fumadocs-core/source";
 
-import { appDescription, appName, communityLinks, type CommunityLink, siteUrl } from "@/lib/shared";
+import {
+  appDescription,
+  appName,
+  communityLinks,
+  type CommunityLink,
+  serverRepoName,
+  serverRepoUrl,
+  siteUrl,
+} from "@/lib/shared";
 import { source, type DocsPage } from "@/lib/source";
 
 const METHODS = ["get", "put", "post", "delete", "patch", "head", "options", "trace"] as const;
@@ -83,9 +91,12 @@ function renderCommunityLinks(markdown: string): string {
     })
     .join("\n");
 
+  const star = serverRepoUrl ? `[Star ${serverRepoName} on GitHub](${serverRepoUrl})` : "";
+
   return (
     markdown
       .replace(/<CommunityLinks\s*\/>/g, list)
+      .replace(/<StarButton\s*\/>/g, star)
       // The Markdown serializer puts inline JSX on lines of its own: join the link back into its
       // sentence, keeping any punctuation that follows it.
       .replace(
