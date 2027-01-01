@@ -104,7 +104,7 @@ Page sizes of the REST API's [paginated lists](/api-reference/).
 | `libreoutbox.delivery.poll-interval`            | `PT1S`  | Pause between claims when nothing is due.                                                                                                                                |
 | `libreoutbox.delivery.max-attempts`             | `12`    | Submission attempts before a message fails (1 to 30). Retries back off from 10 seconds, doubling up to 1 hour, with up to 20% jitter.                                    |
 | `libreoutbox.delivery.lease`                    | `PT5M`  | How long a claimed batch is reserved. A crashed worker's batch is claimed again afterwards (delivery is at least once). Must exceed the time to render and send a batch. |
-| `libreoutbox.delivery.default-sends-per-second` | `500`   | Send rate of providers without their own `maxSendsPerSecond` (1 to 100,000), enforced across all workers.                                                                |
+| `libreoutbox.delivery.default-sends-per-second` | `500`   | Send rate of providers without their own `maxSendsPerSecond` or a default of their type (1 to 100,000), enforced across all workers.                                     |
 | `libreoutbox.delivery.lane-recheck`             | `PT30S` | How long a lane without pending messages is checked again before it goes idle.                                                                                           |
 | `libreoutbox.delivery.drain-timeout`            | `PT30S` | How long shutdown waits for batches in flight. Batches not yet submitted return to the queue.                                                                            |
 | `libreoutbox.delivery.content-retention`        | `P30D`  | How long render data and tracked links are kept. Click links in older emails stop redirecting after this period.                                                         |
@@ -220,6 +220,10 @@ How the server calls the renderer service.
 | `libreoutbox.providers.brevo.connect-timeout`             | `PT5S`                     | Brevo connect timeout.                                                                |
 | `libreoutbox.providers.brevo.read-timeout`                | `PT30S`                    | Brevo read timeout.                                                                   |
 | `libreoutbox.providers.brevo.concurrency`                 | `8`                        | Brevo requests in flight per batch (1 to 64).                                         |
+| `libreoutbox.providers.resend.base-url`                   | `https://api.resend.com`   | Resend API base URL.                                                                  |
+| `libreoutbox.providers.resend.connect-timeout`            | `PT5S`                     | Resend connect timeout.                                                               |
+| `libreoutbox.providers.resend.read-timeout`               | `PT20S`                    | Resend read timeout.                                                                  |
+| `libreoutbox.providers.resend.concurrency`                | `8`                        | Resend requests in flight per batch (1 to 64).                                        |
 
 ## MCP server
 

@@ -86,6 +86,9 @@ private static final ProviderDescriptor DESCRIPTOR =
 Secrets are stored encrypted and never returned by the API. Check a `HOSTNAME` setting with the
 `OutboundDestinations` bean right before every connection, as the SMTP module does.
 
+If the service limits requests per second, override `defaultSendsPerSecond(settings)`. The
+user's own rate limit wins.
+
 </Step>
 <Step>
 
@@ -178,7 +181,8 @@ error mapping and webhooks, copy the console module's architecture test, and run
 
 The web UI builds the provider form from your settings. In `libreoutbox-web`, add a logo to
 `PROVIDER_METADATA` in `src/features/providers/components/provider-metadata.ts`, and, for webhooks,
-set-up steps in `src/features/providers/lib/feedback-instructions.ts`.
+set-up steps in `src/features/providers/lib/feedback-instructions.ts`. Explain `ENUM` choices under
+`options`.
 
 </Step>
 <Step>

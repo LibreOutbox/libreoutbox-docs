@@ -102,13 +102,14 @@ Error messages never contain server internals, so the logs are where the details
 ### A provider test fails
 
 The test response contains a stable `errorCode` and a safe message. Check the host, port and security
-mode of an SMTP provider, or the API key of a Brevo provider. If the SMTP server is on a private
+mode of an SMTP provider, or the API key of a Brevo or Resend provider. If the SMTP server is on a private
 network and `LIBREOUTBOX_NETWORK_ALLOWPRIVATENETWORKS=false`, the server refuses to connect to it.
 
 ### Provider webhook calls are rejected
 
 - `404`: the webhook URL is outdated. Issue a new one for the provider and update it at the provider.
-- `401 UNAUTHENTICATED`: check the provider token (Brevo) or topic ARN and signature version (SNS).
+- `401 UNAUTHENTICATED`: check the provider token (Brevo), the webhook signing secret (Resend), or topic
+  ARN and signature version (SNS).
 - `429 RATE_LIMITED`: calls exceed `libreoutbox.feedback.requests-per-minute` for this provider
   on this API node.
 - `503 SERVICE_UNAVAILABLE`: LibreOutbox temporarily cannot verify the notification.
