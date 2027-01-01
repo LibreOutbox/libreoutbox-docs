@@ -1,0 +1,94 @@
+---
+title: Resend
+description: Send through Resend's email API, with signed delivery feedback.
+icon: Send
+---
+
+Choose it when you already use Resend. LibreOutbox sends through your Resend account, and Resend's
+signed webhook reports deliveries, bounces, complaints, opens and clicks.
+
+## Prerequisites
+
+- A Resend account with the domain of your **From email** verified under **Domains**.
+- A Resend API key, created under **API Keys**. **Sending access** is enough.
+
+## Settings
+
+| Setting                | Value                                                                                           |
+| ---------------------- | ----------------------------------------------------------------------------------------------- |
+| API key                | Your Resend API key. Write-only.                                                                |
+| Webhook signing secret | Optional at first: Resend shows it after you add the webhook. Starts with `whsec_`. Write-only. |
+| Sending mode           | One request per email, or up to 100 emails per request. See [Sending mode](#sending-mode).      |
+
+## Set it up
+
+<Steps>
+<Step>
+
+### Add the provider
+
+Open **Providers**, choose **New provider** and pick **Resend**. Enter a name, the **From email** and
+the API key, then choose **Create provider**.
+
+</Step>
+<Step>
+
+### Add the webhook in Resend
+
+LibreOutbox now shows the provider's feedback URL, once. Copy it, then in Resend open **Webhooks**
+and add a webhook with that URL. Select the events `email.delivered`, `email.delivery_delayed`,
+`email.bounced`, `email.complained`, `email.failed`, `email.suppressed`, `email.opened` and
+`email.clicked`.
+
+</Step>
+<Step>
+
+### Save the signing secret
+
+Copy the webhook's signing secret from Resend. Back in LibreOutbox, edit the provider and paste it as
+the **Webhook signing secret**. Until then, LibreOutbox rejects Resend's webhook calls.
+
+</Step>
+<Step>
+
+### Test it
+
+Choose **Send test**. Once the email arrives, open it under **Messages**: a delivered event appears
+within minutes.
+
+</Step>
+</Steps>
+
+## Sending mode
+
+|            | One request per email (default)                    | Up to 100 emails per request                                               |
+| ---------- | -------------------------------------------------- | -------------------------------------------------------------------------- |
+| Speed      | About 10 emails per second on Resend's own limit.  | Much faster, because Resend counts a batch as one request.                 |
+| Duplicates | Resend recognises a repeated email for 24 hours.   | Rarely, some emails are sent twice when Resend's reply to a batch is lost. |
+| Good for   | Receipts, password resets and smaller newsletters. | Large campaigns.                                                           |
+
+If Resend raised the limit of your account, enter the new one as the provider's **Rate limit**.
+
+## Good to know
+
+- **Other apps on the same Resend account** share its request limit. Set a lower **Rate limit** to
+  leave room for them.
+- **Opens and clicks** are tracked by LibreOutbox unless you set **Open and click tracking** to
+  **Resend tracks them**. Resend turns tracking on or off per domain, so while LibreOutbox tracks,
+  turn it off for your domain in Resend.
+- **Out of quota or rate-limited**: these are temporary failures, so LibreOutbox sends the email
+  later.
+
+A failed test names the cause, such as `RESEND_AUTHENTICATION_FAILED` for a wrong API key, or
+`RESEND_FORBIDDEN` when the domain is not verified.
+
+## Next steps
+
+<Cards>
+  <Card title="Set up a provider" href="/guides/set-up-a-provider/">
+    Add, test and choose your default provider.
+  </Card>
+  <Card title="Tracking" href="/monitoring/tracking/">
+    What LibreOutbox does with Resend's reports.
+  </Card>
+</Cards>

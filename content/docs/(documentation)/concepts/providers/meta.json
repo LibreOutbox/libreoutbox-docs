@@ -1,5 +1,5 @@
 {
   "title": "Providers",
   "icon": "Plug",
-  "pages": ["smtp", "aws-ses", "brevo", "console"]
+  "pages": ["smtp", "aws-ses", "brevo", "resend", "console"]
 }
